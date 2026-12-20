@@ -24,6 +24,7 @@ import {
   downloadJson,
   fetchTabViaApi,
   fetchTabViaBackend,
+  firstWordFromDescription,
   guessMapping,
   normalizeTab,
   parseCsv,
@@ -334,7 +335,10 @@ export class MigracoesComponent implements OnInit {
     }
     this.dialog.confirm({
       title: 'Confirmar inclusão em Transações',
-      message: `Deseja incluir ${items.length} transações válidas na tabela transactions? Categorias inexistentes serão criadas automaticamente.`,
+      message:
+        this.mode === 'backend'
+          ? `Deseja incluir ${items.length} transações válidas na tabela transactions? As categorias serão criadas automaticamente a partir da primeira palavra da descrição/histórico.`
+          : `Deseja incluir ${items.length} transações válidas na tabela transactions? Categorias inexistentes serão criadas automaticamente.`,
       confirm: () => this.importToTransactions(),
     });
   }
@@ -357,7 +361,10 @@ export class MigracoesComponent implements OnInit {
         this.importProgressText.set(`Importando ${i + 1} de ${items.length} transações...`);
         try {
           let categoryId: number | undefined;
-          const catName = (item.category || '').trim();
+          const catName =
+            this.mode === 'backend'
+              ? firstWordFromDescription(item.description) || (item.category || '').trim()
+              : (item.category || '').trim();
           if (catName) {
             const key = catName.toLowerCase();
             categoryId = categoryCache.get(key);

@@ -414,6 +414,14 @@ export function normalizeTab(
 
 /* ---------------- leitura: backend (migração direta) ---------------- */
 
+/** Extrai somente a primeira palavra da descrição/histórico para uso como nome de categoria. */
+export function firstWordFromDescription(description: string): string {
+  const trimmed = (description || '').trim();
+  if (!trimmed) return '';
+  const first = trimmed.split(/\s+/)[0] || '';
+  return first.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '') || first;
+}
+
 /** Chama GET /migration/sheet-preview do finance-backend (requer login). */
 export async function fetchTabViaBackend(
   tab: string,
@@ -423,16 +431,20 @@ export async function fetchTabViaBackend(
 ): Promise<TabPreview> {
   const d = (await fetcher(tab, spreadsheetId.trim(), mapping.typeMode)) ?? {};
   const rows: NormalizedRow[] = Array.isArray(d.rows)
-    ? d.rows.map((r: any, i: number) => ({
-        rowIndex: r.rowIndex ?? i + 1,
-        date: r.date ?? '',
-        description: r.description ?? '',
-        type: r.type ?? '',
-        amount: typeof r.amount === 'number' ? r.amount : null,
-        category: r.category ?? '',
-        status: r.status ?? '',
-        raw: {},
-      }))
+    ? d.rows.map((r: any, i: number) => {
+        const description = r.description ?? '';
+        const derivedCategory = firstWordFromDescription(description);
+        return {
+          rowIndex: r.rowIndex ?? i + 1,
+          date: r.date ?? '',
+          description,
+          type: r.type ?? '',
+          amount: typeof r.amount === 'number' ? r.amount : null,
+          category: derivedCategory || (r.category ?? ''),
+          status: r.status ?? '',
+          raw: {},
+        };
+      })
     : [];
   return {
     tab: d.tab ?? tab,
