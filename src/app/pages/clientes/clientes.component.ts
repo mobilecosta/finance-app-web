@@ -296,7 +296,7 @@ export class ClientesComponent implements OnInit {
   async consultarCnpj(): Promise<void> {
     const digits = (this.form.cpfCnpj || '').replace(/\D/g, '');
     if (digits.length !== 14) {
-      this.notification.warning('Informe um CNPJ válido com 14 dígitos para consultar na ACBr API.');
+      this.notification.warning('Informe um CNPJ válido com 14 dígitos para consultar na ReceitaWS.');
       return;
     }
     this.loading.set(true);
@@ -317,7 +317,7 @@ export class ClientesComponent implements OnInit {
       if (dados.cidade) this.form.cidade = dados.cidade;
       if (dados.uf) this.form.uf = dados.uf;
       if (dados.cep) this.form.cep = dados.cep;
-      this.notification.success('Dados do CNPJ recuperados da ACBr API!');
+      this.notification.success('Dados do CNPJ recuperados da ReceitaWS!');
     } catch (err) {
       this.notification.error(extractHttpError(err));
     } finally {
