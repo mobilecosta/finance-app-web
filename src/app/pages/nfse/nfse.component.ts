@@ -329,6 +329,7 @@ export class NfseComponent implements OnInit {
     const vServ = Number(this.emitValor);
     const pAliq = Number(this.emitAliq || 0);
     const vISSQN = Number(((vServ * pAliq) / 100).toFixed(2));
+    const emissionDate = new Date(Date.now() - 5 * 60 * 1000);
     try {
       const res = await this.api.emitirNfse({
         provedor: this.emitProvedor,
@@ -336,8 +337,8 @@ export class NfseComponent implements OnInit {
         referencia: `NFSE-${Date.now()}`,
         infDPS: {
           tpAmb: this.ambiente === 'producao' ? 1 : 2,
-          dhEmi: new Date().toISOString(),
-          dCompet: new Date().toISOString().split('T')[0],
+          dhEmi: emissionDate.toISOString(),
+          dCompet: emissionDate.toISOString().split('T')[0],
           prest: prestDoc.length === 11 ? { CPF: prestDoc } : { CNPJ: prestDoc },
           toma: {
             ...(tomDoc.length === 11 ? { CPF: tomDoc } : { CNPJ: tomDoc }),
