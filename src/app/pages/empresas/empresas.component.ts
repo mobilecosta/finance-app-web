@@ -100,14 +100,21 @@ function createEmptyEmpresa(): Empresa {
           (p-click)="activeTab.set('cadastrar')"
         >
           <po-widget [p-title]="editMode() ? 'Alterar Empresa' : 'Nova Empresa'">
-            <div class="po-row">
-              <div class="po-md-4">
+            <div class="po-row" style="align-items:flex-end;">
+              <div class="po-md-3">
                 <po-input name="cpf_cnpj" p-label="CPF/CNPJ" [p-required]="true" [p-disabled]="editMode()" [(ngModel)]="form.cpf_cnpj"></po-input>
+              </div>
+              <div class="po-md-2" style="padding-bottom:0.5rem;">
+                <po-button
+                  p-label="Consultar CNPJ"
+                  p-icon="an an-magnifying-glass"
+                  (p-click)="consultarCnpj()"
+                ></po-button>
               </div>
               <div class="po-md-4">
                 <po-input name="nome_razao_social" p-label="Razão Social" [p-required]="true" [(ngModel)]="form.nome_razao_social"></po-input>
               </div>
-              <div class="po-md-4">
+              <div class="po-md-3">
                 <po-input name="nome_fantasia" p-label="Nome Fantasia" [(ngModel)]="form.nome_fantasia"></po-input>
               </div>
             </div>
@@ -346,6 +353,38 @@ export class EmpresasComponent implements OnInit {
     this.form = JSON.parse(JSON.stringify(emp));
     this.editMode.set(true);
     this.activeTab.set('cadastrar');
+  }
+
+  async consultarCnpj(): Promise<void> {
+    const digits = (this.form.cpf_cnpj || '').replace(/\D/g, '');
+    if (digits.length !== 14) {
+      this.notification.warning('Informe um CNPJ válido com 14 dígitos para consultar na ACBr API.');
+      return;
+    }
+    this.loading.set(true);
+    try {
+      const dados = await this.api.consultarDadosPorCnpj(digits);
+      this.form.cpf_cnpj = dados.cpf_cnpj;
+      if (dados.nome_razao_social) this.form.nome_razao_social = dados.nome_razao_social;
+      if (dados.nome_fantasia) this.form.nome_fantasia = dados.nome_fantasia;
+      if (dados.inscricao_estadual) this.form.inscricao_estadual = dados.inscricao_estadual;
+      if (dados.inscricao_municipal) this.form.inscricao_municipal = dados.inscricao_municipal;
+      if (dados.email) this.form.email = dados.email;
+      if (dados.fone) this.form.fone = dados.fone;
+      if (dados.logradouro) this.form.endereco.logradouro = dados.logradouro;
+      if (dados.numero) this.form.endereco.numero = dados.numero;
+      if (dados.complemento) this.form.endereco.complemento = dados.complemento;
+      if (dados.bairro) this.form.endereco.bairro = dados.bairro;
+      if (dados.codigo_municipio) this.form.endereco.codigo_municipio = dados.codigo_municipio;
+      if (dados.cidade) this.form.endereco.cidade = dados.cidade;
+      if (dados.uf) this.form.endereco.uf = dados.uf;
+      if (dados.cep) this.form.endereco.cep = dados.cep;
+      this.notification.success('Dados do CNPJ recuperados da ACBr API!');
+    } catch (err) {
+      this.notification.error(extractHttpError(err));
+    } finally {
+      this.loading.set(false);
+    }
   }
 
   async saveEmpresa(): Promise<void> {
