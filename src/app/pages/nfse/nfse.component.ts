@@ -113,29 +113,53 @@ import {
         </po-tab>
 
         <po-tab p-label="Emitir">
-          <po-widget p-title="Emitir NFS-e (DPS)">
+          <po-widget p-title="Emitir NFS-e (DPS — Padrão Nacional)">
             <div class="po-row">
-              <div class="po-md-4">
-                <po-input name="emitPrest" p-label="CNPJ Prestador" [p-required]="true" [(ngModel)]="emitCnpjPrest"></po-input>
+              <div class="po-md-3">
+                <po-select name="emitProvedor" p-label="Provedor" [p-options]="provedorOptions" [ngModel]="emitProvedor" (p-change)="emitProvedor = $event"></po-select>
               </div>
-              <div class="po-md-4">
-                <po-input name="emitTom" p-label="CNPJ Tomador" [p-required]="true" [(ngModel)]="emitCnpjTom"></po-input>
+              <div class="po-md-3">
+                <po-input name="emitPrest" p-label="CPF/CNPJ Prestador" p-placeholder="Somente números" [p-required]="true" [(ngModel)]="emitCnpjPrest"></po-input>
               </div>
-              <div class="po-md-4">
+              <div class="po-md-3">
+                <po-input name="emitTom" p-label="CPF/CNPJ Tomador" p-placeholder="Somente números" [p-required]="true" [(ngModel)]="emitCnpjTom"></po-input>
+              </div>
+              <div class="po-md-3">
                 <po-input name="emitNomeTom" p-label="Nome do Tomador" [p-required]="true" [(ngModel)]="emitNomeTom"></po-input>
               </div>
             </div>
+
+            <div class="po-row">
+              <div class="po-md-3">
+                <po-input name="emitLocPrest" p-label="Cód. IBGE Município" p-placeholder="Ex: 3543303" [p-required]="true" [(ngModel)]="emitLocPrest"></po-input>
+              </div>
+              <div class="po-md-3">
+                <po-input name="emitCTribNac" p-label="Cód. Tributação Nacional" p-placeholder="Ex: 010700" [p-required]="true" [(ngModel)]="emitCTribNac"></po-input>
+              </div>
+              <div class="po-md-3">
+                <po-input name="emitCNBS" p-label="Código NBS" p-placeholder="Ex: 101010000" [(ngModel)]="emitCNBS"></po-input>
+              </div>
+              <div class="po-md-3">
+                <po-decimal name="emitAliq" p-label="Alíquota ISS (%)" [(ngModel)]="emitAliq"></po-decimal>
+              </div>
+            </div>
+
             <div class="po-row">
               <div class="po-md-8">
                 <po-input name="emitDesc" p-label="Descrição do Serviço" [p-required]="true" [(ngModel)]="emitDescServ"></po-input>
               </div>
               <div class="po-md-4">
-                <po-decimal name="emitValor" p-label="Valor dos Serviços" [p-required]="true" [(ngModel)]="emitValor"></po-decimal>
+                <po-decimal name="emitValor" p-label="Valor dos Serviços (R$)" [p-required]="true" [(ngModel)]="emitValor"></po-decimal>
               </div>
             </div>
+
             <div class="fp-mt-2">
               <po-button p-label="Emitir NFS-e" p-kind="primary" (p-click)="emitir()"></po-button>
             </div>
+
+            @if (emitResult()) {
+              <pre class="fp-pre fp-mt-2">{{ emitResult() | json }}</pre>
+            }
           </po-widget>
         </po-tab>
 
@@ -173,8 +197,10 @@ export class NfseComponent implements OnInit {
   readonly listTotal = signal(0);
   readonly detailTarget = signal<NfseDetalhe | null>(null);
   readonly consultResult = signal<NfseDetalhe | null>(null);
+  readonly emitResult = signal<any | null>(null);
 
   ambiente: 'homologacao' | 'producao' = 'homologacao';
+  emitProvedor: 'nacional' | 'padrao' = 'nacional';
   clientId = '';
   clientSecret = '';
   listCnpj = '';
@@ -182,6 +208,10 @@ export class NfseComponent implements OnInit {
   emitCnpjPrest = '';
   emitCnpjTom = '';
   emitNomeTom = '';
+  emitLocPrest = '3543303';
+  emitCTribNac = '010700';
+  emitCNBS = '101010000';
+  emitAliq = 2;
   emitDescServ = '';
   emitValor = 0;
   cancelId = '';
@@ -189,6 +219,11 @@ export class NfseComponent implements OnInit {
   readonly ambienteOptions: PoSelectOption[] = [
     { label: 'Homologação', value: 'homologacao' },
     { label: 'Produção', value: 'producao' },
+  ];
+
+  readonly provedorOptions: PoSelectOption[] = [
+    { label: 'Nacional', value: 'nacional' },
+    { label: 'Padrão', value: 'padrao' },
   ];
 
   readonly listColumns: PoTableColumn[] = [
@@ -283,24 +318,59 @@ export class NfseComponent implements OnInit {
   }
 
   async emitir(): Promise<void> {
-    if (!this.emitCnpjPrest || !this.emitCnpjTom || !this.emitNomeTom || !this.emitDescServ || !this.emitValor) {
-      this.notification.warning('Preencha todos os campos obrigatórios.');
+    const prestDoc = this.emitCnpjPrest.replace(/\D/g, '');
+    const tomDoc = this.emitCnpjTom.replace(/\D/g, '');
+    if (!prestDoc || !tomDoc || !this.emitNomeTom.trim() || !this.emitLocPrest.trim() || !this.emitCTribNac.trim() || !this.emitDescServ.trim() || !this.emitValor) {
+      this.notification.warning('Preencha todos os campos obrigatórios para emissão da NFS-e.');
       return;
     }
     this.loading.set(true);
+    this.emitResult.set(null);
+    const vServ = Number(this.emitValor);
+    const pAliq = Number(this.emitAliq || 0);
+    const vISSQN = Number(((vServ * pAliq) / 100).toFixed(2));
     try {
       const res = await this.api.emitirNfse({
-        provedor: 'padrao',
+        provedor: this.emitProvedor,
         ambiente: this.ambiente,
+        referencia: `NFSE-${Date.now()}`,
         infDPS: {
-          prest: { CNPJ: this.emitCnpjPrest },
-          toma: { CNPJ: this.emitCnpjTom, xNome: this.emitNomeTom },
-          serv: { xDiscServico: this.emitDescServ, vServicos: Number(this.emitValor) },
+          tpAmb: this.ambiente === 'producao' ? 1 : 2,
+          dhEmi: new Date().toISOString(),
           dCompet: new Date().toISOString().split('T')[0],
+          prest: prestDoc.length === 11 ? { CPF: prestDoc } : { CNPJ: prestDoc },
+          toma: {
+            ...(tomDoc.length === 11 ? { CPF: tomDoc } : { CNPJ: tomDoc }),
+            xNome: this.emitNomeTom.trim(),
+          },
+          serv: {
+            locPrest: { cLocPrestacao: this.emitLocPrest.trim() },
+            cServ: {
+              cTribNac: this.emitCTribNac.trim(),
+              ...(this.emitCNBS.trim() ? { cNBS: this.emitCNBS.trim() } : {}),
+              xDescServ: this.emitDescServ.trim(),
+            },
+          },
+          valores: {
+            vServPrest: { vServ },
+            trib: {
+              tribMun: {
+                tribISSQN: 1,
+                pAliq,
+                vISSQN,
+              },
+              totTrib: {
+                indTotTrib: 0,
+              },
+            },
+          },
         },
       });
-      this.notification.success(`NFS-e emitida! Nº ${res.numero} (${res.status})`);
-    } catch (err) {
+      this.emitResult.set(res);
+      this.notification.success(`NFS-e enviada! Nº ${res.numero || res.id} (${res.status})`);
+    } catch (err: any) {
+      const details = err?.error?.details || err?.error;
+      if (details) this.emitResult.set(details);
       this.notification.error(extractHttpError(err));
     } finally {
       this.loading.set(false);

@@ -27,14 +27,36 @@ export interface NfseDetalhe extends NfseListagemItem {
 }
 
 export interface NfseEmitirPayload {
-  provedor?: string;
+  provedor?: 'nacional' | 'padrao';
   ambiente: 'homologacao' | 'producao';
   referencia?: string;
   infDPS: {
+    tpAmb: 1 | 2;
+    dhEmi: string;
+    dCompet: string;
     prest: { CNPJ?: string; CPF?: string };
     toma: { CNPJ?: string; CPF?: string; xNome: string };
-    serv?: { xDiscServico: string; vServicos: number };
-    dCompet?: string;
+    serv: {
+      locPrest: { cLocPrestacao: string };
+      cServ: {
+        cTribNac: string;
+        cNBS?: string;
+        xDescServ: string;
+      };
+    };
+    valores: {
+      vServPrest: { vServ: number };
+      trib: {
+        tribMun: {
+          tribISSQN: number;
+          pAliq: number;
+          vISSQN: number;
+        };
+        totTrib: {
+          indTotTrib: number;
+        };
+      };
+    };
   };
 }
 
