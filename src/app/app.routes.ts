@@ -1,0 +1,40 @@
+import { Routes } from '@angular/router';
+import { authGuard, guestGuard } from './core/auth.guard';
+import { ShellComponent } from './layout/shell.component';
+import { LoginComponent } from './pages/login/login.component';
+import { SignupComponent } from './pages/signup/signup.component';
+import { AuthCallbackComponent } from './pages/auth-callback/auth-callback.component';
+import { DashboardComponent } from './pages/dashboard/dashboard.component';
+import { TransactionsComponent } from './pages/transactions/transactions.component';
+import { AccountsComponent } from './pages/accounts/accounts.component';
+import { CategoriesComponent } from './pages/categories/categories.component';
+import { EmpresasComponent } from './pages/empresas/empresas.component';
+import { NfseComponent } from './pages/nfse/nfse.component';
+import { MigracoesComponent } from './pages/migracoes/migracoes.component';
+import { TestesComponent } from './pages/testes/testes.component';
+import { SettingsComponent } from './pages/settings/settings.component';
+
+export const routes: Routes = [
+  { path: 'login', component: LoginComponent, canActivate: [guestGuard] },
+  { path: 'signup', component: SignupComponent, canActivate: [guestGuard] },
+  { path: 'auth/callback', component: AuthCallbackComponent },
+  {
+    path: '',
+    component: ShellComponent,
+    canActivate: [authGuard],
+    children: [
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+      { path: 'dashboard', component: DashboardComponent },
+      { path: 'transactions', component: TransactionsComponent },
+      { path: 'accounts', component: AccountsComponent },
+      { path: 'categories', component: CategoriesComponent },
+      { path: 'empresas', component: EmpresasComponent },
+      { path: 'nfse', component: NfseComponent },
+      { path: 'migracoes', redirectTo: 'migracoes/financeiro', pathMatch: 'full' },
+      { path: 'migracoes/financeiro', component: MigracoesComponent },
+      { path: 'testes', component: TestesComponent },
+      { path: 'settings', component: SettingsComponent },
+    ],
+  },
+  { path: '**', redirectTo: 'dashboard' },
+];
