@@ -9,6 +9,7 @@ import { TransactionsComponent } from './pages/transactions/transactions.compone
 import { AccountsComponent } from './pages/accounts/accounts.component';
 import { CategoriesComponent } from './pages/categories/categories.component';
 import { EmpresasComponent } from './pages/empresas/empresas.component';
+import { ClientesComponent } from './pages/clientes/clientes.component';
 import { NfseComponent } from './pages/nfse/nfse.component';
 import { MigracoesComponent } from './pages/migracoes/migracoes.component';
 import { TestesComponent } from './pages/testes/testes.component';
@@ -29,6 +30,7 @@ export const routes: Routes = [
       { path: 'accounts', component: AccountsComponent },
       { path: 'categories', component: CategoriesComponent },
       { path: 'empresas', component: EmpresasComponent },
+      { path: 'clientes', component: ClientesComponent },
       { path: 'nfse', component: NfseComponent },
       { path: 'migracoes', redirectTo: 'migracoes/financeiro', pathMatch: 'full' },
       { path: 'migracoes/financeiro', component: MigracoesComponent },
