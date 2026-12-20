@@ -1,9 +1,11 @@
-import { Component, ViewChild, inject, signal } from '@angular/core';
+import { Component, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { JsonPipe } from '@angular/common';
 import { from, map } from 'rxjs';
 import {
   PoButtonModule,
+  PoComboOption,
+  PoDialogService,
   PoFieldModule,
   PoLoadingModule,
   PoLookupColumn,
@@ -60,19 +62,18 @@ import { Client, FinanceApiService } from '../../core/finance-api.service';
         <po-tab p-label="Listar" [p-active]="true">
           <div class="po-row fp-mb-2" style="align-items:flex-end;">
             <div class="po-md-5">
-              <po-lookup
+              <po-combo
                 name="listCnpj"
                 p-label="Prestador (Empresa)"
-                p-placeholder="Pesquisar empresa prestadora"
-                p-field-label="displayLabel"
-                p-field-value="cpf_cnpj"
-                [p-columns]="prestadorColumns"
-                [p-filter-service]="prestadorLookupService"
-                [(ngModel)]="listCnpj"
-              ></po-lookup>
+                p-placeholder="Selecione a empresa prestadora"
+                [p-options]="empresaOptions()"
+                [ngModel]="listCnpj"
+                (p-change)="listCnpj = $event"
+              ></po-combo>
             </div>
-            <div class="po-md-3" style="padding-bottom:0.5rem;">
+            <div class="po-md-5 fp-actions-row" style="padding-bottom:0.5rem;">
               <po-button p-label="Listar NFS-e" p-kind="primary" (p-click)="listar(1)"></po-button>
+              <po-button p-label="Emitir NFS-e" p-icon="an an-plus" (p-click)="openEmitModal()"></po-button>
             </div>
           </div>
 
@@ -109,122 +110,105 @@ import { Client, FinanceApiService } from '../../core/finance-api.service';
             }
           </po-widget>
         </po-tab>
-
-        <po-tab p-label="Emitir">
-          <po-widget p-title="Emitir NFS-e (DPS — Padrão Nacional)">
-            <div class="po-row">
-              <div class="po-md-2">
-                <po-select name="emitProvedor" p-label="Provedor" [p-options]="provedorOptions" [ngModel]="emitProvedor" (p-change)="emitProvedor = $event"></po-select>
-              </div>
-              <div class="po-md-4">
-                <po-lookup
-                  name="emitPrest"
-                  p-label="Prestador (Empresa)"
-                  p-placeholder="Selecionar empresa cadastrada"
-                  p-field-label="displayLabel"
-                  p-field-value="cpf_cnpj"
-                  [p-required]="true"
-                  [p-columns]="prestadorColumns"
-                  [p-filter-service]="prestadorLookupService"
-                  [(ngModel)]="emitCnpjPrest"
-                  (p-selected)="onPrestadorSelected($event)"
-                ></po-lookup>
-              </div>
-              <div class="po-md-3">
-                <po-lookup
-                  name="emitTom"
-                  p-label="Tomador (Cliente)"
-                  p-placeholder="Selecionar cliente cadastrado"
-                  p-field-label="displayLabel"
-                  p-field-value="cpfCnpj"
-                  [p-required]="true"
-                  [p-columns]="tomadorColumns"
-                  [p-filter-service]="tomadorLookupService"
-                  [(ngModel)]="emitCnpjTom"
-                  (p-selected)="onTomadorSelected($event)"
-                ></po-lookup>
-              </div>
-              <div class="po-md-3">
-                <po-input name="emitNomeTom" p-label="Nome do Tomador" [p-required]="true" [(ngModel)]="emitNomeTom"></po-input>
-              </div>
-            </div>
-
-            <div class="po-row">
-              <div class="po-md-3">
-                <po-lookup
-                  name="emitLocPrest"
-                  p-label="Município (IBGE)"
-                  p-placeholder="Pesquisar município IBGE"
-                  p-field-label="label"
-                  p-field-value="codigo"
-                  [p-required]="true"
-                  [p-columns]="ibgeColumns"
-                  [p-filter-service]="ibgeLookupService"
-                  [(ngModel)]="emitLocPrest"
-                ></po-lookup>
-              </div>
-              <div class="po-md-4">
-                <po-lookup
-                  name="emitCTribNac"
-                  p-label="Cód. Tributação Nacional"
-                  p-placeholder="Pesquisar código cTribNac"
-                  p-field-label="displayLabel"
-                  p-field-value="codigo"
-                  [p-required]="true"
-                  [p-columns]="cTribNacColumns"
-                  [p-filter-service]="cTribNacLookupService"
-                  [(ngModel)]="emitCTribNac"
-                ></po-lookup>
-              </div>
-              <div class="po-md-3">
-                <po-lookup
-                  name="emitCNBS"
-                  p-label="Código NBS"
-                  p-placeholder="Pesquisar código NBS"
-                  p-field-label="displayLabel"
-                  p-field-value="codigo"
-                  [p-columns]="nbsColumns"
-                  [p-filter-service]="nbsLookupService"
-                  [(ngModel)]="emitCNBS"
-                ></po-lookup>
-              </div>
-              <div class="po-md-2">
-                <po-decimal name="emitAliq" p-label="Alíquota ISS (%)" [(ngModel)]="emitAliq"></po-decimal>
-              </div>
-            </div>
-
-            <div class="po-row">
-              <div class="po-md-8">
-                <po-input name="emitDesc" p-label="Descrição do Serviço" [p-required]="true" [(ngModel)]="emitDescServ"></po-input>
-              </div>
-              <div class="po-md-4">
-                <po-decimal name="emitValor" p-label="Valor dos Serviços (R$)" [p-required]="true" [(ngModel)]="emitValor"></po-decimal>
-              </div>
-            </div>
-
-            <div class="fp-mt-2">
-              <po-button p-label="Emitir NFS-e" p-kind="primary" (p-click)="emitir()"></po-button>
-            </div>
-
-            @if (emitResult()) {
-              <pre class="fp-pre fp-mt-2">{{ emitResult() | json }}</pre>
-            }
-          </po-widget>
-        </po-tab>
-
-        <po-tab p-label="Cancelar">
-          <po-widget p-title="Cancelar NFS-e">
-            <div class="po-row" style="align-items:flex-end;">
-              <div class="po-md-6">
-                <po-input name="cancelId" p-label="ID da NFS-e" [(ngModel)]="cancelId"></po-input>
-              </div>
-              <div class="po-md-3" style="padding-bottom:0.5rem;">
-                <po-button p-label="Cancelar NFS-e" p-danger="true" (p-click)="cancelar()"></po-button>
-              </div>
-            </div>
-          </po-widget>
-        </po-tab>
       </po-tabs>
+
+      <po-modal #emitModal p-title="Emitir NFS-e (DPS — Padrão Nacional)" p-size="xl">
+        <div class="po-row">
+          <div class="po-md-3">
+            <po-select name="emitProvedor" p-label="Provedor" [p-options]="provedorOptions" [ngModel]="emitProvedor" (p-change)="emitProvedor = $event"></po-select>
+          </div>
+          <div class="po-md-5">
+            <po-combo
+              name="emitPrest"
+              p-label="Prestador (Empresa)"
+              p-placeholder="Selecione a empresa prestadora"
+              [p-required]="true"
+              [p-options]="empresaOptions()"
+              [ngModel]="emitCnpjPrest"
+              (p-change)="onPrestadorComboChange($event)"
+            ></po-combo>
+          </div>
+          <div class="po-md-4">
+            <po-lookup
+              name="emitTom"
+              p-label="Tomador (Cliente)"
+              p-placeholder="Selecionar cliente cadastrado"
+              p-field-label="displayLabel"
+              p-field-value="cpfCnpj"
+              [p-required]="true"
+              [p-columns]="tomadorColumns"
+              [p-filter-service]="tomadorLookupService"
+              [(ngModel)]="emitCnpjTom"
+              (p-selected)="onTomadorSelected($event)"
+            ></po-lookup>
+          </div>
+        </div>
+
+        <div class="po-row">
+          <div class="po-md-4">
+            <po-input name="emitNomeTom" p-label="Nome do Tomador" [p-required]="true" [(ngModel)]="emitNomeTom"></po-input>
+          </div>
+          <div class="po-md-4">
+            <po-lookup
+              name="emitLocPrest"
+              p-label="Município (IBGE)"
+              p-placeholder="Pesquisar município IBGE"
+              p-field-label="label"
+              p-field-value="codigo"
+              [p-required]="true"
+              [p-columns]="ibgeColumns"
+              [p-filter-service]="ibgeLookupService"
+              [(ngModel)]="emitLocPrest"
+            ></po-lookup>
+          </div>
+          <div class="po-md-4">
+            <po-lookup
+              name="emitCTribNac"
+              p-label="Cód. Tributação Nacional"
+              p-placeholder="Pesquisar código cTribNac"
+              p-field-label="displayLabel"
+              p-field-value="codigo"
+              [p-required]="true"
+              [p-columns]="cTribNacColumns"
+              [p-filter-service]="cTribNacLookupService"
+              [(ngModel)]="emitCTribNac"
+            ></po-lookup>
+          </div>
+        </div>
+
+        <div class="po-row">
+          <div class="po-md-4">
+            <po-lookup
+              name="emitCNBS"
+              p-label="Código NBS"
+              p-placeholder="Pesquisar código NBS"
+              p-field-label="displayLabel"
+              p-field-value="codigo"
+              [p-columns]="nbsColumns"
+              [p-filter-service]="nbsLookupService"
+              [(ngModel)]="emitCNBS"
+            ></po-lookup>
+          </div>
+          <div class="po-md-2">
+            <po-decimal name="emitAliq" p-label="Alíquota ISS (%)" [(ngModel)]="emitAliq"></po-decimal>
+          </div>
+          <div class="po-md-3">
+            <po-decimal name="emitValor" p-label="Valor dos Serviços (R$)" [p-required]="true" [(ngModel)]="emitValor"></po-decimal>
+          </div>
+          <div class="po-md-3">
+            <po-input name="emitDesc" p-label="Descrição do Serviço" [p-required]="true" [(ngModel)]="emitDescServ"></po-input>
+          </div>
+        </div>
+
+        <div class="fp-mt-2 fp-actions-row">
+          <po-button p-label="Emitir NFS-e" p-kind="primary" (p-click)="emitir()"></po-button>
+          <po-button p-label="Fechar" (p-click)="emitModal.close()"></po-button>
+        </div>
+
+        @if (emitResult()) {
+          <pre class="fp-pre fp-mt-2">{{ emitResult() | json }}</pre>
+        }
+      </po-modal>
 
       <po-modal #detailModal p-title="Detalhes da NFS-e" p-size="lg">
         @if (detailTarget()) {
@@ -234,12 +218,14 @@ import { Client, FinanceApiService } from '../../core/finance-api.service';
     </po-page-default>
   `,
 })
-export class NfseComponent {
+export class NfseComponent implements OnInit {
   @ViewChild('detailModal') detailModal!: PoModalComponent;
+  @ViewChild('emitModal') emitModal!: PoModalComponent;
 
   private readonly api = inject(NfseApiService);
   private readonly financeApi = inject(FinanceApiService);
   private readonly notification = inject(PoNotificationService);
+  private readonly dialog = inject(PoDialogService);
 
   readonly loading = signal(false);
   readonly listItems = signal<NfseListagemItem[]>([]);
@@ -248,6 +234,9 @@ export class NfseComponent {
   readonly detailTarget = signal<NfseDetalhe | null>(null);
   readonly consultResult = signal<NfseDetalhe | null>(null);
   readonly emitResult = signal<any | null>(null);
+  readonly empresaOptions = signal<PoComboOption[]>([]);
+
+  private empresas: Empresa[] = [];
 
   ambiente: 'homologacao' | 'producao' = 'homologacao';
   emitProvedor: 'nacional' | 'padrao' = 'nacional';
@@ -262,7 +251,6 @@ export class NfseComponent {
   emitAliq = 2;
   emitDescServ = '';
   emitValor = 0;
-  cancelId = '';
 
   readonly ambienteOptions: PoSelectOption[] = [
     { label: 'Homologação', value: 'homologacao' },
@@ -478,16 +466,54 @@ export class NfseComponent {
 
   readonly listActions: PoTableAction[] = [
     { label: 'Ver detalhes', icon: 'an an-eye', action: (row: NfseListagemItem) => this.verDetalhes(row) },
+    {
+      label: 'Cancelar NFS-e',
+      icon: 'an an-x-circle',
+      type: 'danger',
+      disabled: (row: NfseListagemItem) => row.status === 'cancelado',
+      action: (row: NfseListagemItem) => this.confirmarCancelamento(row),
+    },
   ];
 
-  onPrestadorSelected(empresa: Empresa | null): void {
-    if (!empresa) return;
-    if (empresa.cpf_cnpj) {
-      this.emitCnpjPrest = empresa.cpf_cnpj;
+  ngOnInit(): void {
+    this.loadEmpresas();
+  }
+
+  private async loadEmpresas(): Promise<void> {
+    try {
+      const res = await this.api.listarEmpresas({ top: 100 });
+      this.empresas = res.data || [];
+      this.empresaOptions.set(
+        this.empresas.map((e) => ({
+          label: `${e.cpf_cnpj} - ${e.nome_razao_social}`,
+          value: e.cpf_cnpj,
+        }))
+      );
+      if (!this.listCnpj && this.empresas[0]) {
+        this.listCnpj = this.empresas[0].cpf_cnpj;
+      }
+      if (!this.emitCnpjPrest && this.empresas[0]) {
+        this.onPrestadorComboChange(this.empresas[0].cpf_cnpj);
+      }
+    } catch {
+      // credenciais podem não estar configuradas ainda
     }
-    if (empresa.endereco?.codigo_municipio) {
+  }
+
+  onPrestadorComboChange(cpfCnpj: string): void {
+    this.emitCnpjPrest = cpfCnpj || '';
+    const empresa = this.empresas.find((e) => e.cpf_cnpj === this.emitCnpjPrest);
+    if (empresa?.endereco?.codigo_municipio) {
       this.emitLocPrest = empresa.endereco.codigo_municipio;
     }
+  }
+
+  openEmitModal(): void {
+    this.emitResult.set(null);
+    if (this.listCnpj && !this.emitCnpjPrest) {
+      this.onPrestadorComboChange(this.listCnpj);
+    }
+    this.emitModal.open();
   }
 
   onTomadorSelected(client: Client | null): void {
@@ -610,19 +636,23 @@ export class NfseComponent {
     }
   }
 
-  async cancelar(): Promise<void> {
-    if (!this.cancelId) {
-      this.notification.warning('Informe o ID da NFS-e.');
-      return;
-    }
-    this.loading.set(true);
-    try {
-      const res = await this.api.cancelarNfse(this.cancelId, this.ambiente);
-      this.notification.success(`Cancelamento solicitado: ${res.status}`);
-    } catch (err) {
-      this.notification.error(extractHttpError(err));
-    } finally {
-      this.loading.set(false);
-    }
+  confirmarCancelamento(item: NfseListagemItem): void {
+    if (!item?.id) return;
+    this.dialog.confirm({
+      title: 'Cancelar NFS-e',
+      message: `Deseja realmente cancelar a NFS-e nº ${item.numero || item.id}?`,
+      confirm: async () => {
+        this.loading.set(true);
+        try {
+          const res = await this.api.cancelarNfse(item.id, this.ambiente);
+          this.notification.success(`Cancelamento solicitado: ${res.status}`);
+          await this.listar(this.listPage());
+        } catch (err) {
+          this.notification.error(extractHttpError(err));
+        } finally {
+          this.loading.set(false);
+        }
+      },
+    });
   }
 }

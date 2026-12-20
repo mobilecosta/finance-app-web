@@ -297,50 +297,8 @@ export class NfseApiService {
     if (digits.length !== 14) {
       throw new Error('Informe um CNPJ válido com 14 dígitos.');
     }
-
-    try {
-      const data = await this.consultarCnpj(digits);
-      const end = data?.endereco || {};
-      const tel = Array.isArray(data?.telefones) && data.telefones.length > 0 ? data.telefones[0] : null;
-      const fone = tel ? `${tel.ddd || ''}${tel.numero || ''}`.trim() : String(data?.fone || '');
-      const logradouro = [end.tipo_logradouro, end.logradouro].filter(Boolean).join(' ').trim();
-      return {
-        cpf_cnpj: digits,
-        nome_razao_social: String(data?.razao_social || data?.nome_razao_social || '').trim(),
-        nome_fantasia: String(data?.nome_fantasia || '').trim(),
-        inscricao_estadual: String(data?.inscricao_estadual || '').trim(),
-        inscricao_municipal: String(data?.inscricao_municipal || '').trim(),
-        email: String(data?.email || '').trim(),
-        fone,
-        logradouro,
-        numero: String(end.numero || '').trim(),
-        complemento: String(end.complemento || '').trim(),
-        bairro: String(end.bairro || '').trim(),
-        codigo_municipio: String(end.municipio?.codigo_ibge || end.codigo_municipio || '').trim(),
-        cidade: String(end.municipio?.descricao || end.cidade || '').trim(),
-        uf: String(end.uf || '').trim(),
-        cep: String(end.cep || '').replace(/\D/g, ''),
-      };
-    } catch {
-      const emp = await this.consultarEmpresa(digits);
-      const end = emp?.endereco || ({} as EmpresaEndereco);
-      return {
-        cpf_cnpj: digits,
-        nome_razao_social: String(emp?.nome_razao_social || '').trim(),
-        nome_fantasia: String(emp?.nome_fantasia || '').trim(),
-        inscricao_estadual: String(emp?.inscricao_estadual || '').trim(),
-        inscricao_municipal: String(emp?.inscricao_municipal || '').trim(),
-        email: String(emp?.email || '').trim(),
-        fone: String(emp?.fone || '').trim(),
-        logradouro: String(end.logradouro || '').trim(),
-        numero: String(end.numero || '').trim(),
-        complemento: String(end.complemento || '').trim(),
-        bairro: String(end.bairro || '').trim(),
-        codigo_municipio: String(end.codigo_municipio || '').trim(),
-        cidade: String(end.cidade || '').trim(),
-        uf: String(end.uf || '').trim(),
-        cep: String(end.cep || '').replace(/\D/g, ''),
-      };
-    }
+    return firstValueFrom(
+      this.http.get<CnpjConsultaResult>(`${this.baseUrl}/finance/lookups/cnpj/${digits}`)
+    );
   }
 }
