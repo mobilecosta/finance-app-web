@@ -1,8 +1,9 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
   PoButtonModule,
+  PoDialogService,
   PoFieldModule,
   PoLoadingModule,
   PoNotificationService,
@@ -12,7 +13,7 @@ import {
   PoTableModule,
   PoWidgetModule,
 } from '@po-ui/ng-components';
-import { FinanceApiService } from '../../core/finance-api.service';
+import { Account, Category, FinanceApiService } from '../../core/finance-api.service';
 import {
   ColumnMapping,
   DEFAULT_MAPPING,
@@ -54,10 +55,12 @@ const SAMPLE: Record<string, string> = {
   template: `
     <po-page-default
       p-title="Migrações — Financeiro"
-      p-subtitle="Prévia dos dados migrados a partir da planilha do Google para a rotina de transações"
+      p-subtitle="Prévia e importação dos dados da planilha do Google para a tabela de transações"
     >
-      @if (loading()) {
-        <po-loading-overlay p-text="Carregando prévia da planilha..."></po-loading-overlay>
+      @if (loading() || importing()) {
+        <po-loading-overlay
+          [p-text]="importing() ? importProgressText() : 'Carregando prévia da planilha...'"
+        ></po-loading-overlay>
       }
 
       <po-widget p-title="Origem dos dados" class="fp-mb-2">
@@ -69,7 +72,13 @@ const SAMPLE: Record<string, string> = {
             <po-input name="tabsText" p-label="Abas (separadas por vírgula)" [(ngModel)]="tabsText"></po-input>
           </div>
           <div class="po-md-3">
-            <po-select name="mode" p-label="Modo de Leitura" [p-options]="modeOptions" [ngModel]="mode" (p-change)="mode = $event"></po-select>
+            <po-select
+              name="mode"
+              p-label="Modo de Leitura"
+              [p-options]="modeOptions"
+              [ngModel]="mode"
+              (p-change)="mode = $event"
+            ></po-select>
           </div>
         </div>
 
@@ -114,6 +123,42 @@ const SAMPLE: Record<string, string> = {
           </div>
         </div>
 
+        <po-widget p-title="Incluir na tabela Transactions" class="fp-mb-2">
+          <div class="po-row" style="align-items:flex-end;">
+            <div class="po-md-4">
+              <po-select
+                name="targetAccountId"
+                p-label="Conta de Destino"
+                [p-options]="accountOptions()"
+                [p-required]="true"
+                [ngModel]="targetAccountId"
+                (p-change)="targetAccountId = $event"
+              ></po-select>
+            </div>
+            <div class="po-md-4">
+              <po-select
+                name="defaultCategoryId"
+                p-label="Categoria Padrão (quando vazia na planilha)"
+                [p-options]="categoryOptions()"
+                [ngModel]="defaultCategoryId"
+                (p-change)="defaultCategoryId = $event"
+              ></po-select>
+            </div>
+            <div class="po-md-4" style="padding-bottom:0.5rem;">
+              <po-button
+                p-label="Incluir em Transações"
+                p-kind="primary"
+                p-icon="an an-database"
+                [p-disabled]="importing() || summary().valid === 0"
+                (p-click)="confirmImport()"
+              ></po-button>
+            </div>
+          </div>
+          @if (importSummary()) {
+            <p class="po-font-text-small fp-mt-2">{{ importSummary() }}</p>
+          }
+        </po-widget>
+
         <po-widget p-title="Prévia das Transações">
           <po-table
             [p-columns]="columns"
@@ -125,19 +170,30 @@ const SAMPLE: Record<string, string> = {
     </po-page-default>
   `,
 })
-export class MigracoesComponent {
+export class MigracoesComponent implements OnInit {
   private readonly api = inject(FinanceApiService);
   private readonly notification = inject(PoNotificationService);
+  private readonly dialog = inject(PoDialogService);
 
   readonly loading = signal(false);
+  readonly importing = signal(false);
+  readonly importProgressText = signal('Importando transações...');
+  readonly importSummary = signal('');
   readonly previews = signal<TabPreview[]>([]);
   readonly previewRows = signal<any[]>([]);
   readonly summary = signal({ tabs: 0, rows: 0, valid: 0, income: 0, expense: 0 });
+  readonly accountOptions = signal<PoSelectOption[]>([]);
+  readonly categoryOptions = signal<PoSelectOption[]>([]);
+
+  private accounts: Account[] = [];
+  private categories: Category[] = [];
 
   spreadsheetId = DEFAULT_SPREADSHEET_ID;
   tabsText = DEFAULT_TABS.join(', ');
   mode: 'backend' | 'api' = 'backend';
   apiKey = '';
+  targetAccountId = '';
+  defaultCategoryId = '';
   mapping: ColumnMapping = { ...DEFAULT_MAPPING };
 
   readonly modeOptions: PoSelectOption[] = [
@@ -154,8 +210,34 @@ export class MigracoesComponent {
     { property: 'amount', label: 'Valor', type: 'currency', format: 'BRL' },
   ];
 
+  ngOnInit(): void {
+    this.loadTargets();
+  }
+
+  private async loadTargets(): Promise<void> {
+    try {
+      const [accRes, catRes] = await Promise.all([
+        this.api.listAccounts({ pageSize: 100 }),
+        this.api.listCategories({ pageSize: 100 }),
+      ]);
+      this.accounts = accRes.items || [];
+      this.categories = catRes.items || [];
+      this.accountOptions.set(this.accounts.map((a) => ({ label: a.name, value: String(a.id) })));
+      this.categoryOptions.set(this.categories.map((c) => ({ label: c.name, value: String(c.id) })));
+      if (!this.targetAccountId && this.accounts[0]) {
+        this.targetAccountId = String(this.accounts[0].id);
+      }
+      if (!this.defaultCategoryId && this.categories[0]) {
+        this.defaultCategoryId = String(this.categories[0].id);
+      }
+    } catch {
+      // ignore initial target load error
+    }
+  }
+
   private updateOutputs(out: TabPreview[]): void {
     this.previews.set(out);
+    this.importSummary.set('');
     const totals = out.reduce(
       (acc, p) => ({
         tabs: acc.tabs + 1,
@@ -237,6 +319,109 @@ export class MigracoesComponent {
       this.notification.error(err?.message || 'Erro ao carregar prévia');
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  confirmImport(): void {
+    const items = buildMigrationPayload(this.previews());
+    if (items.length === 0) {
+      this.notification.warning('Não há transações válidas para incluir.');
+      return;
+    }
+    if (!this.targetAccountId) {
+      this.notification.warning('Selecione uma Conta de Destino (ou crie uma em Contas antes de importar).');
+      return;
+    }
+    this.dialog.confirm({
+      title: 'Confirmar inclusão em Transações',
+      message: `Deseja incluir ${items.length} transações válidas na tabela transactions? Categorias inexistentes serão criadas automaticamente.`,
+      confirm: () => this.importToTransactions(),
+    });
+  }
+
+  private async importToTransactions(): Promise<void> {
+    const items = buildMigrationPayload(this.previews());
+    const accountId = Number(this.targetAccountId);
+    const categoryCache = new Map<string, number>();
+    for (const c of this.categories) {
+      categoryCache.set(c.name.trim().toLowerCase(), c.id);
+    }
+
+    this.importing.set(true);
+    let inserted = 0;
+    let failed = 0;
+
+    try {
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        this.importProgressText.set(`Importando ${i + 1} de ${items.length} transações...`);
+        try {
+          let categoryId: number | undefined;
+          const catName = (item.category || '').trim();
+          if (catName) {
+            const key = catName.toLowerCase();
+            categoryId = categoryCache.get(key);
+            if (!categoryId) {
+              const created = await this.api.createCategory({
+                name: catName,
+                type: item.type,
+                color: '#3b82f6',
+                icon: 'tag.fill',
+              });
+              categoryId = created.id;
+              categoryCache.set(key, created.id);
+              this.categories.push(created);
+            }
+          } else if (this.defaultCategoryId) {
+            categoryId = Number(this.defaultCategoryId);
+          } else {
+            const fallbackName = 'Importação';
+            const key = fallbackName.toLowerCase();
+            categoryId = categoryCache.get(key);
+            if (!categoryId) {
+              const created = await this.api.createCategory({
+                name: fallbackName,
+                type: 'both',
+                color: '#3b82f6',
+                icon: 'tag.fill',
+              });
+              categoryId = created.id;
+              categoryCache.set(key, created.id);
+              this.categories.push(created);
+            }
+          }
+
+          const validStatus: 'completed' | 'pending' | 'cancelled' =
+            item.status === 'pending' || item.status === 'cancelled' ? item.status : 'completed';
+
+          await this.api.createTransaction({
+            accountId,
+            categoryId,
+            type: item.type,
+            amount: item.amount,
+            description: item.description || `Importado (${item.tab})`,
+            date: item.date,
+            status: validStatus,
+          });
+          inserted++;
+        } catch {
+          failed++;
+        }
+      }
+
+      this.categoryOptions.set(this.categories.map((c) => ({ label: c.name, value: String(c.id) })));
+      const msg =
+        failed === 0
+          ? `${inserted} transações incluídas com sucesso na tabela transactions!`
+          : `${inserted} transações incluídas e ${failed} falharam.`;
+      this.importSummary.set(msg);
+      if (failed === 0) {
+        this.notification.success(msg);
+      } else {
+        this.notification.warning(msg);
+      }
+    } finally {
+      this.importing.set(false);
     }
   }
 
