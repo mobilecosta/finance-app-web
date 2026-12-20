@@ -66,6 +66,7 @@ export class ShellComponent {
     { label: 'Contas', link: '/accounts', icon: 'an an-credit-card', shortLabel: 'Contas' },
     { label: 'Categorias', link: '/categories', icon: 'an an-tag', shortLabel: 'Categorias' },
     { label: 'Empresas', link: '/empresas', icon: 'an an-buildings', shortLabel: 'Empresas' },
+    { label: 'Clientes', link: '/clientes', icon: 'an an-users', shortLabel: 'Clientes' },
     { label: 'NFS-e', link: '/nfse', icon: 'an an-file-text', shortLabel: 'NFS-e' },
     {
       label: 'Migrações',

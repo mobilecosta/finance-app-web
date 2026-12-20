@@ -11,6 +11,50 @@ export interface PaginatedResponse<T> {
 export interface PaginationParams {
   page?: number;
   pageSize?: number;
+  search?: string;
+}
+
+export interface Client {
+  id?: number;
+  tenantId?: number;
+  userId?: string;
+  cpfCnpj: string;
+  nomeRazaoSocial: string;
+  nomeFantasia?: string;
+  inscricaoEstadual?: string;
+  inscricaoMunicipal?: string;
+  fone?: string;
+  email: string;
+  logradouro?: string;
+  numero?: string;
+  complemento?: string;
+  bairro?: string;
+  codigoMunicipio?: string;
+  cidade?: string;
+  uf?: string;
+  cep?: string;
+  codigoPais?: string;
+  pais?: string;
+  isActive?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface IbgeMunicipioItem {
+  codigo: string;
+  nome: string;
+  uf: string;
+  label: string;
+}
+
+export interface CTribNacItem {
+  codigo: string;
+  descricao: string;
+}
+
+export interface NbsItem {
+  codigo: string;
+  descricao: string;
 }
 
 export interface Account {
@@ -175,5 +219,63 @@ export class FinanceApiService {
       params = params.set('spreadsheetId', spreadsheetId.trim());
     }
     return firstValueFrom(this.http.get<any>(`${this.baseUrl}/migration/sheet-preview`, { params }));
+  }
+
+  // Clients
+  listClients(params?: PaginationParams): Promise<PaginatedResponse<Client>> {
+    let httpParams = new HttpParams();
+    if (params?.page) httpParams = httpParams.set('page', String(params.page));
+    if (params?.pageSize) httpParams = httpParams.set('pageSize', String(params.pageSize));
+    if (params?.search) httpParams = httpParams.set('search', params.search);
+    return firstValueFrom(
+      this.http.get<PaginatedResponse<Client>>(`${this.baseUrl}/finance/clients`, { params: httpParams })
+    );
+  }
+
+  getClient(id: number): Promise<Client> {
+    return firstValueFrom(this.http.get<Client>(`${this.baseUrl}/finance/clients/${id}`));
+  }
+
+  createClient(data: Partial<Client>): Promise<Client> {
+    return firstValueFrom(this.http.post<Client>(`${this.baseUrl}/finance/clients`, data));
+  }
+
+  updateClient(id: number, data: Partial<Client>): Promise<Client> {
+    return firstValueFrom(this.http.put<Client>(`${this.baseUrl}/finance/clients/${id}`, data));
+  }
+
+  deleteClient(id: number): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/finance/clients/${id}`));
+  }
+
+  // Lookups (IBGE, cTribNac, NBS)
+  lookupIbge(params?: PaginationParams): Promise<PaginatedResponse<IbgeMunicipioItem>> {
+    let httpParams = new HttpParams();
+    if (params?.page) httpParams = httpParams.set('page', String(params.page));
+    if (params?.pageSize) httpParams = httpParams.set('pageSize', String(params.pageSize));
+    if (params?.search) httpParams = httpParams.set('search', params.search);
+    return firstValueFrom(
+      this.http.get<PaginatedResponse<IbgeMunicipioItem>>(`${this.baseUrl}/finance/lookups/ibge`, { params: httpParams })
+    );
+  }
+
+  lookupCTribNac(params?: PaginationParams): Promise<PaginatedResponse<CTribNacItem>> {
+    let httpParams = new HttpParams();
+    if (params?.page) httpParams = httpParams.set('page', String(params.page));
+    if (params?.pageSize) httpParams = httpParams.set('pageSize', String(params.pageSize));
+    if (params?.search) httpParams = httpParams.set('search', params.search);
+    return firstValueFrom(
+      this.http.get<PaginatedResponse<CTribNacItem>>(`${this.baseUrl}/finance/lookups/ctribnac`, { params: httpParams })
+    );
+  }
+
+  lookupNbs(params?: PaginationParams): Promise<PaginatedResponse<NbsItem>> {
+    let httpParams = new HttpParams();
+    if (params?.page) httpParams = httpParams.set('page', String(params.page));
+    if (params?.pageSize) httpParams = httpParams.set('pageSize', String(params.pageSize));
+    if (params?.search) httpParams = httpParams.set('search', params.search);
+    return firstValueFrom(
+      this.http.get<PaginatedResponse<NbsItem>>(`${this.baseUrl}/finance/lookups/nbs`, { params: httpParams })
+    );
   }
 }

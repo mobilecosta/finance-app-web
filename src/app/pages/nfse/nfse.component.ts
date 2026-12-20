@@ -1,10 +1,14 @@
 import { Component, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { JsonPipe } from '@angular/common';
+import { from, map } from 'rxjs';
 import {
   PoButtonModule,
   PoFieldModule,
   PoLoadingModule,
+  PoLookupColumn,
+  PoLookupFilter,
+  PoLookupFilteredItemsParams,
   PoModalComponent,
   PoModalModule,
   PoNotificationService,
@@ -17,11 +21,13 @@ import {
   PoWidgetModule,
 } from '@po-ui/ng-components';
 import {
+  Empresa,
   NfseApiService,
   NfseDetalhe,
   NfseListagemItem,
   extractHttpError,
 } from '../../core/nfse-api.service';
+import { Client, FinanceApiService } from '../../core/finance-api.service';
 
 @Component({
   selector: 'app-nfse',
@@ -70,8 +76,17 @@ import {
 
         <po-tab p-label="Listar">
           <div class="po-row fp-mb-2" style="align-items:flex-end;">
-            <div class="po-md-4">
-              <po-input name="listCnpj" p-label="CPF/CNPJ do Prestador" [(ngModel)]="listCnpj"></po-input>
+            <div class="po-md-5">
+              <po-lookup
+                name="listCnpj"
+                p-label="Prestador (Empresa)"
+                p-placeholder="Pesquisar empresa prestadora"
+                p-field-label="displayLabel"
+                p-field-value="cpf_cnpj"
+                [p-columns]="prestadorColumns"
+                [p-filter-service]="prestadorLookupService"
+                [(ngModel)]="listCnpj"
+              ></po-lookup>
             </div>
             <div class="po-md-3" style="padding-bottom:0.5rem;">
               <po-button p-label="Listar NFS-e" p-kind="primary" (p-click)="listar(1)"></po-button>
@@ -115,14 +130,36 @@ import {
         <po-tab p-label="Emitir">
           <po-widget p-title="Emitir NFS-e (DPS — Padrão Nacional)">
             <div class="po-row">
-              <div class="po-md-3">
+              <div class="po-md-2">
                 <po-select name="emitProvedor" p-label="Provedor" [p-options]="provedorOptions" [ngModel]="emitProvedor" (p-change)="emitProvedor = $event"></po-select>
               </div>
-              <div class="po-md-3">
-                <po-input name="emitPrest" p-label="CPF/CNPJ Prestador" p-placeholder="Somente números" [p-required]="true" [(ngModel)]="emitCnpjPrest"></po-input>
+              <div class="po-md-4">
+                <po-lookup
+                  name="emitPrest"
+                  p-label="Prestador (Empresa)"
+                  p-placeholder="Selecionar empresa cadastrada"
+                  p-field-label="displayLabel"
+                  p-field-value="cpf_cnpj"
+                  [p-required]="true"
+                  [p-columns]="prestadorColumns"
+                  [p-filter-service]="prestadorLookupService"
+                  [(ngModel)]="emitCnpjPrest"
+                  (p-selected)="onPrestadorSelected($event)"
+                ></po-lookup>
               </div>
               <div class="po-md-3">
-                <po-input name="emitTom" p-label="CPF/CNPJ Tomador" p-placeholder="Somente números" [p-required]="true" [(ngModel)]="emitCnpjTom"></po-input>
+                <po-lookup
+                  name="emitTom"
+                  p-label="Tomador (Cliente)"
+                  p-placeholder="Selecionar cliente cadastrado"
+                  p-field-label="displayLabel"
+                  p-field-value="cpfCnpj"
+                  [p-required]="true"
+                  [p-columns]="tomadorColumns"
+                  [p-filter-service]="tomadorLookupService"
+                  [(ngModel)]="emitCnpjTom"
+                  (p-selected)="onTomadorSelected($event)"
+                ></po-lookup>
               </div>
               <div class="po-md-3">
                 <po-input name="emitNomeTom" p-label="Nome do Tomador" [p-required]="true" [(ngModel)]="emitNomeTom"></po-input>
@@ -131,15 +168,44 @@ import {
 
             <div class="po-row">
               <div class="po-md-3">
-                <po-input name="emitLocPrest" p-label="Cód. IBGE Município" p-placeholder="Ex: 3543303" [p-required]="true" [(ngModel)]="emitLocPrest"></po-input>
+                <po-lookup
+                  name="emitLocPrest"
+                  p-label="Município (IBGE)"
+                  p-placeholder="Pesquisar município IBGE"
+                  p-field-label="label"
+                  p-field-value="codigo"
+                  [p-required]="true"
+                  [p-columns]="ibgeColumns"
+                  [p-filter-service]="ibgeLookupService"
+                  [(ngModel)]="emitLocPrest"
+                ></po-lookup>
+              </div>
+              <div class="po-md-4">
+                <po-lookup
+                  name="emitCTribNac"
+                  p-label="Cód. Tributação Nacional"
+                  p-placeholder="Pesquisar código cTribNac"
+                  p-field-label="displayLabel"
+                  p-field-value="codigo"
+                  [p-required]="true"
+                  [p-columns]="cTribNacColumns"
+                  [p-filter-service]="cTribNacLookupService"
+                  [(ngModel)]="emitCTribNac"
+                ></po-lookup>
               </div>
               <div class="po-md-3">
-                <po-input name="emitCTribNac" p-label="Cód. Tributação Nacional" p-placeholder="Ex: 010700" [p-required]="true" [(ngModel)]="emitCTribNac"></po-input>
+                <po-lookup
+                  name="emitCNBS"
+                  p-label="Código NBS"
+                  p-placeholder="Pesquisar código NBS"
+                  p-field-label="displayLabel"
+                  p-field-value="codigo"
+                  [p-columns]="nbsColumns"
+                  [p-filter-service]="nbsLookupService"
+                  [(ngModel)]="emitCNBS"
+                ></po-lookup>
               </div>
-              <div class="po-md-3">
-                <po-input name="emitCNBS" p-label="Código NBS" p-placeholder="Ex: 101010000" [(ngModel)]="emitCNBS"></po-input>
-              </div>
-              <div class="po-md-3">
+              <div class="po-md-2">
                 <po-decimal name="emitAliq" p-label="Alíquota ISS (%)" [(ngModel)]="emitAliq"></po-decimal>
               </div>
             </div>
@@ -189,6 +255,7 @@ export class NfseComponent implements OnInit {
   @ViewChild('detailModal') detailModal!: PoModalComponent;
 
   private readonly api = inject(NfseApiService);
+  private readonly financeApi = inject(FinanceApiService);
   private readonly notification = inject(PoNotificationService);
 
   readonly loading = signal(false);
@@ -226,6 +293,191 @@ export class NfseComponent implements OnInit {
     { label: 'Padrão', value: 'padrao' },
   ];
 
+  readonly prestadorColumns: PoLookupColumn[] = [
+    { property: 'cpf_cnpj', label: 'CPF/CNPJ' },
+    { property: 'nome_razao_social', label: 'Razão Social' },
+    { property: 'cidadeUf', label: 'Cidade/UF' },
+  ];
+
+  readonly tomadorColumns: PoLookupColumn[] = [
+    { property: 'cpfCnpj', label: 'CPF/CNPJ' },
+    { property: 'nomeRazaoSocial', label: 'Razão Social / Nome' },
+    { property: 'email', label: 'Email' },
+  ];
+
+  readonly ibgeColumns: PoLookupColumn[] = [
+    { property: 'codigo', label: 'Código IBGE' },
+    { property: 'nome', label: 'Município' },
+    { property: 'uf', label: 'UF' },
+  ];
+
+  readonly cTribNacColumns: PoLookupColumn[] = [
+    { property: 'codigo', label: 'Código' },
+    { property: 'descricao', label: 'Descrição' },
+  ];
+
+  readonly nbsColumns: PoLookupColumn[] = [
+    { property: 'codigo', label: 'Código NBS' },
+    { property: 'descricao', label: 'Descrição' },
+  ];
+
+  readonly prestadorLookupService: PoLookupFilter = {
+    getFilteredItems: (params: PoLookupFilteredItemsParams) =>
+      from(this.api.listarEmpresas()).pipe(
+        map((res) => {
+          const term = (params.filter || '').trim().toLowerCase();
+          const all = (res.data || []).map((e) => ({
+            ...e,
+            cidadeUf: e.endereco?.cidade || e.endereco?.uf ? `${e.endereco?.cidade || ''}/${e.endereco?.uf || ''}` : '-',
+            displayLabel: `${e.cpf_cnpj} - ${e.nome_razao_social}`,
+          }));
+          const filtered = term
+            ? all.filter(
+                (e) =>
+                  e.cpf_cnpj.toLowerCase().includes(term) ||
+                  e.nome_razao_social.toLowerCase().includes(term) ||
+                  (e.nome_fantasia || '').toLowerCase().includes(term)
+              )
+            : all;
+          const page = params.page || 1;
+          const pageSize = params.pageSize || 10;
+          const start = (page - 1) * pageSize;
+          return {
+            items: filtered.slice(start, start + pageSize),
+            hasNext: start + pageSize < filtered.length,
+          };
+        })
+      ),
+    getObjectByValue: (value: string | Array<any>) => {
+      const cnpj = Array.isArray(value) ? String(value[0] || '') : String(value || '');
+      return from(this.api.listarEmpresas(cnpj ? { cpf_cnpj: cnpj } : undefined)).pipe(
+        map((res) => {
+          const found = (res.data || []).find((e) => e.cpf_cnpj === cnpj) || (res.data || [])[0];
+          if (found) {
+            return {
+              ...found,
+              displayLabel: `${found.cpf_cnpj} - ${found.nome_razao_social}`,
+            };
+          }
+          return { cpf_cnpj: cnpj, nome_razao_social: cnpj, displayLabel: cnpj };
+        })
+      );
+    },
+  };
+
+  readonly tomadorLookupService: PoLookupFilter = {
+    getFilteredItems: (params: PoLookupFilteredItemsParams) =>
+      from(
+        this.financeApi.listClients({
+          search: params.filter || '',
+          page: params.page || 1,
+          pageSize: params.pageSize || 10,
+        })
+      ).pipe(
+        map((res) => ({
+          items: (res.items || []).map((c) => ({
+            ...c,
+            displayLabel: `${c.cpfCnpj} - ${c.nomeRazaoSocial}`,
+          })),
+          hasNext: res.hasNext,
+        }))
+      ),
+    getObjectByValue: (value: string | Array<any>) => {
+      const doc = Array.isArray(value) ? String(value[0] || '') : String(value || '');
+      return from(this.financeApi.listClients({ search: doc, page: 1, pageSize: 10 })).pipe(
+        map((res) => {
+          const found = (res.items || []).find((c) => c.cpfCnpj === doc) || (res.items || [])[0];
+          if (found) {
+            return {
+              ...found,
+              displayLabel: `${found.cpfCnpj} - ${found.nomeRazaoSocial}`,
+            };
+          }
+          return { cpfCnpj: doc, nomeRazaoSocial: this.emitNomeTom || doc, displayLabel: doc };
+        })
+      );
+    },
+  };
+
+  readonly ibgeLookupService: PoLookupFilter = {
+    getFilteredItems: (params: PoLookupFilteredItemsParams) =>
+      from(
+        this.financeApi.lookupIbge({
+          search: params.filter || '',
+          page: params.page || 1,
+          pageSize: params.pageSize || 20,
+        })
+      ),
+    getObjectByValue: (value: string | Array<any>) => {
+      const code = Array.isArray(value) ? String(value[0] || '') : String(value || '');
+      return from(this.financeApi.lookupIbge({ search: code, page: 1, pageSize: 10 })).pipe(
+        map((res) => res.items.find((i) => i.codigo === code) || res.items[0] || { codigo: code, nome: code, uf: '', label: code })
+      );
+    },
+  };
+
+  readonly cTribNacLookupService: PoLookupFilter = {
+    getFilteredItems: (params: PoLookupFilteredItemsParams) =>
+      from(
+        this.financeApi.lookupCTribNac({
+          search: params.filter || '',
+          page: params.page || 1,
+          pageSize: params.pageSize || 20,
+        })
+      ).pipe(
+        map((res) => ({
+          items: (res.items || []).map((item) => ({
+            ...item,
+            displayLabel: `${item.codigo} - ${item.descricao}`,
+          })),
+          hasNext: res.hasNext,
+        }))
+      ),
+    getObjectByValue: (value: string | Array<any>) => {
+      const code = Array.isArray(value) ? String(value[0] || '') : String(value || '');
+      return from(this.financeApi.lookupCTribNac({ search: code, page: 1, pageSize: 10 })).pipe(
+        map((res) => {
+          const found = res.items.find((i) => i.codigo === code) || res.items[0];
+          if (found) {
+            return { ...found, displayLabel: `${found.codigo} - ${found.descricao}` };
+          }
+          return { codigo: code, descricao: code, displayLabel: code };
+        })
+      );
+    },
+  };
+
+  readonly nbsLookupService: PoLookupFilter = {
+    getFilteredItems: (params: PoLookupFilteredItemsParams) =>
+      from(
+        this.financeApi.lookupNbs({
+          search: params.filter || '',
+          page: params.page || 1,
+          pageSize: params.pageSize || 20,
+        })
+      ).pipe(
+        map((res) => ({
+          items: (res.items || []).map((item) => ({
+            ...item,
+            displayLabel: `${item.codigo} - ${item.descricao}`,
+          })),
+          hasNext: res.hasNext,
+        }))
+      ),
+    getObjectByValue: (value: string | Array<any>) => {
+      const code = Array.isArray(value) ? String(value[0] || '') : String(value || '');
+      return from(this.financeApi.lookupNbs({ search: code, page: 1, pageSize: 10 })).pipe(
+        map((res) => {
+          const found = res.items.find((i) => i.codigo === code) || res.items[0];
+          if (found) {
+            return { ...found, displayLabel: `${found.codigo} - ${found.descricao}` };
+          }
+          return { codigo: code, descricao: code, displayLabel: code };
+        })
+      );
+    },
+  };
+
   readonly listColumns: PoTableColumn[] = [
     { property: 'numero', label: 'Número' },
     {
@@ -252,6 +504,26 @@ export class NfseComponent implements OnInit {
     if (saved) {
       this.clientId = saved.clientId;
       this.clientSecret = saved.clientSecret;
+    }
+  }
+
+  onPrestadorSelected(empresa: Empresa | null): void {
+    if (!empresa) return;
+    if (empresa.cpf_cnpj) {
+      this.emitCnpjPrest = empresa.cpf_cnpj;
+    }
+    if (empresa.endereco?.codigo_municipio) {
+      this.emitLocPrest = empresa.endereco.codigo_municipio;
+    }
+  }
+
+  onTomadorSelected(client: Client | null): void {
+    if (!client) return;
+    if (client.cpfCnpj) {
+      this.emitCnpjTom = client.cpfCnpj;
+    }
+    if (client.nomeRazaoSocial) {
+      this.emitNomeTom = client.nomeRazaoSocial;
     }
   }
 
@@ -318,9 +590,12 @@ export class NfseComponent implements OnInit {
   }
 
   async emitir(): Promise<void> {
-    const prestDoc = this.emitCnpjPrest.replace(/\D/g, '');
-    const tomDoc = this.emitCnpjTom.replace(/\D/g, '');
-    if (!prestDoc || !tomDoc || !this.emitNomeTom.trim() || !this.emitLocPrest.trim() || !this.emitCTribNac.trim() || !this.emitDescServ.trim() || !this.emitValor) {
+    const prestDoc = String(this.emitCnpjPrest || '').replace(/\D/g, '');
+    const tomDoc = String(this.emitCnpjTom || '').replace(/\D/g, '');
+    const locPrest = String(this.emitLocPrest || '').trim();
+    const cTribNac = String(this.emitCTribNac || '').trim();
+    const cNBS = String(this.emitCNBS || '').trim();
+    if (!prestDoc || !tomDoc || !this.emitNomeTom.trim() || !locPrest || !cTribNac || !this.emitDescServ.trim() || !this.emitValor) {
       this.notification.warning('Preencha todos os campos obrigatórios para emissão da NFS-e.');
       return;
     }
@@ -345,10 +620,10 @@ export class NfseComponent implements OnInit {
             xNome: this.emitNomeTom.trim(),
           },
           serv: {
-            locPrest: { cLocPrestacao: this.emitLocPrest.trim() },
+            locPrest: { cLocPrestacao: locPrest },
             cServ: {
-              cTribNac: this.emitCTribNac.trim(),
-              ...(this.emitCNBS.trim() ? { cNBS: this.emitCNBS.trim() } : {}),
+              cTribNac,
+              ...(cNBS ? { cNBS } : {}),
               xDescServ: this.emitDescServ.trim(),
             },
           },
