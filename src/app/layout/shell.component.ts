@@ -77,6 +77,14 @@ export class ShellComponent {
       ],
     },
     { label: 'Testes', link: '/testes', icon: 'an an-flask', shortLabel: 'Testes' },
-    { label: 'Configurações', link: '/settings', icon: 'an an-gear', shortLabel: 'Config' },
+    {
+      label: 'Configurações',
+      icon: 'an an-gear',
+      shortLabel: 'Config',
+      subItems: [
+        { label: 'Geral', link: '/settings' },
+        { label: 'ACBr', link: '/settings/acbr' },
+      ],
+    },
   ];
 }
