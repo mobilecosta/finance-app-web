@@ -18,7 +18,7 @@ import {
   PoWidgetModule,
 } from '@po-ui/ng-components';
 import { Client, FinanceApiService, IbgeMunicipioItem } from '../../core/finance-api.service';
-import { extractHttpError } from '../../core/nfse-api.service';
+import { NfseApiService, extractHttpError } from '../../core/nfse-api.service';
 
 function createEmptyClient(): Client {
   return {
@@ -92,8 +92,8 @@ function createEmptyClient(): Client {
           (p-click)="activeTab.set('cadastrar')"
         >
           <po-widget [p-title]="editMode() ? 'Alterar Cliente' : 'Novo Cliente'">
-            <div class="po-row">
-              <div class="po-md-4">
+            <div class="po-row" style="align-items:flex-end;">
+              <div class="po-md-3">
                 <po-input
                   name="cpfCnpj"
                   p-label="CPF/CNPJ"
@@ -101,6 +101,13 @@ function createEmptyClient(): Client {
                   [p-required]="true"
                   [(ngModel)]="form.cpfCnpj"
                 ></po-input>
+              </div>
+              <div class="po-md-2" style="padding-bottom:0.5rem;">
+                <po-button
+                  p-label="Consultar CNPJ"
+                  p-icon="an an-magnifying-glass"
+                  (p-click)="consultarCnpj()"
+                ></po-button>
               </div>
               <div class="po-md-4">
                 <po-input
@@ -110,7 +117,7 @@ function createEmptyClient(): Client {
                   [(ngModel)]="form.nomeRazaoSocial"
                 ></po-input>
               </div>
-              <div class="po-md-4">
+              <div class="po-md-3">
                 <po-input
                   name="nomeFantasia"
                   p-label="Nome Fantasia"
@@ -195,6 +202,7 @@ function createEmptyClient(): Client {
 })
 export class ClientesComponent implements OnInit {
   private readonly api = inject(FinanceApiService);
+  private readonly nfseApi = inject(NfseApiService);
   private readonly notification = inject(PoNotificationService);
   private readonly dialog = inject(PoDialogService);
 
@@ -283,6 +291,38 @@ export class ClientesComponent implements OnInit {
     this.form = { ...createEmptyClient(), ...client };
     this.editMode.set(true);
     this.activeTab.set('cadastrar');
+  }
+
+  async consultarCnpj(): Promise<void> {
+    const digits = (this.form.cpfCnpj || '').replace(/\D/g, '');
+    if (digits.length !== 14) {
+      this.notification.warning('Informe um CNPJ válido com 14 dígitos para consultar na ACBr API.');
+      return;
+    }
+    this.loading.set(true);
+    try {
+      const dados = await this.nfseApi.consultarDadosPorCnpj(digits);
+      this.form.cpfCnpj = dados.cpf_cnpj;
+      if (dados.nome_razao_social) this.form.nomeRazaoSocial = dados.nome_razao_social;
+      if (dados.nome_fantasia) this.form.nomeFantasia = dados.nome_fantasia;
+      if (dados.inscricao_estadual) this.form.inscricaoEstadual = dados.inscricao_estadual;
+      if (dados.inscricao_municipal) this.form.inscricaoMunicipal = dados.inscricao_municipal;
+      if (dados.email) this.form.email = dados.email;
+      if (dados.fone) this.form.fone = dados.fone;
+      if (dados.logradouro) this.form.logradouro = dados.logradouro;
+      if (dados.numero) this.form.numero = dados.numero;
+      if (dados.complemento) this.form.complemento = dados.complemento;
+      if (dados.bairro) this.form.bairro = dados.bairro;
+      if (dados.codigo_municipio) this.form.codigoMunicipio = dados.codigo_municipio;
+      if (dados.cidade) this.form.cidade = dados.cidade;
+      if (dados.uf) this.form.uf = dados.uf;
+      if (dados.cep) this.form.cep = dados.cep;
+      this.notification.success('Dados do CNPJ recuperados da ACBr API!');
+    } catch (err) {
+      this.notification.error(extractHttpError(err));
+    } finally {
+      this.loading.set(false);
+    }
   }
 
   async saveClient(): Promise<void> {

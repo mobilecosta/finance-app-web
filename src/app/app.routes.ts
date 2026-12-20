@@ -14,6 +14,7 @@ import { NfseComponent } from './pages/nfse/nfse.component';
 import { MigracoesComponent } from './pages/migracoes/migracoes.component';
 import { TestesComponent } from './pages/testes/testes.component';
 import { SettingsComponent } from './pages/settings/settings.component';
+import { AcbrSettingsComponent } from './pages/settings/acbr-settings.component';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent, canActivate: [guestGuard] },
@@ -36,6 +37,7 @@ export const routes: Routes = [
       { path: 'migracoes/financeiro', component: MigracoesComponent },
       { path: 'testes', component: TestesComponent },
       { path: 'settings', component: SettingsComponent },
+      { path: 'settings/acbr', component: AcbrSettingsComponent },
     ],
   },
   { path: '**', redirectTo: 'dashboard' },

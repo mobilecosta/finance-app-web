@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { Component, ViewChild, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { JsonPipe } from '@angular/common';
 import { from, map } from 'rxjs';
@@ -57,24 +57,7 @@ import { Client, FinanceApiService } from '../../core/finance-api.service';
       </div>
 
       <po-tabs>
-        <po-tab p-label="Credenciais" [p-active]="true">
-          <po-widget p-title="Credenciais ACBr API">
-            <div class="po-row">
-              <div class="po-md-6">
-                <po-input name="clientId" p-label="Client ID" [(ngModel)]="clientId"></po-input>
-              </div>
-              <div class="po-md-6">
-                <po-password name="clientSecret" p-label="Client Secret" [(ngModel)]="clientSecret"></po-password>
-              </div>
-            </div>
-            <div class="fp-mt-2 fp-actions-row">
-              <po-button p-label="Salvar Credenciais" p-kind="primary" (p-click)="saveCreds()"></po-button>
-              <po-button p-label="Remover" p-danger="true" (p-click)="clearCreds()"></po-button>
-            </div>
-          </po-widget>
-        </po-tab>
-
-        <po-tab p-label="Listar">
+        <po-tab p-label="Listar" [p-active]="true">
           <div class="po-row fp-mb-2" style="align-items:flex-end;">
             <div class="po-md-5">
               <po-lookup
@@ -251,7 +234,7 @@ import { Client, FinanceApiService } from '../../core/finance-api.service';
     </po-page-default>
   `,
 })
-export class NfseComponent implements OnInit {
+export class NfseComponent {
   @ViewChild('detailModal') detailModal!: PoModalComponent;
 
   private readonly api = inject(NfseApiService);
@@ -268,8 +251,6 @@ export class NfseComponent implements OnInit {
 
   ambiente: 'homologacao' | 'producao' = 'homologacao';
   emitProvedor: 'nacional' | 'padrao' = 'nacional';
-  clientId = '';
-  clientSecret = '';
   listCnpj = '';
   consultId = '';
   emitCnpjPrest = '';
@@ -499,14 +480,6 @@ export class NfseComponent implements OnInit {
     { label: 'Ver detalhes', icon: 'an an-eye', action: (row: NfseListagemItem) => this.verDetalhes(row) },
   ];
 
-  ngOnInit(): void {
-    const saved = this.api.getCredentials();
-    if (saved) {
-      this.clientId = saved.clientId;
-      this.clientSecret = saved.clientSecret;
-    }
-  }
-
   onPrestadorSelected(empresa: Empresa | null): void {
     if (!empresa) return;
     if (empresa.cpf_cnpj) {
@@ -525,22 +498,6 @@ export class NfseComponent implements OnInit {
     if (client.nomeRazaoSocial) {
       this.emitNomeTom = client.nomeRazaoSocial;
     }
-  }
-
-  saveCreds(): void {
-    if (!this.clientId || !this.clientSecret) {
-      this.notification.warning('Preencha Client ID e Client Secret.');
-      return;
-    }
-    this.api.saveCredentials({ clientId: this.clientId.trim(), clientSecret: this.clientSecret.trim() });
-    this.notification.success('Credenciais ACBr salvas!');
-  }
-
-  clearCreds(): void {
-    this.api.clearCredentials();
-    this.clientId = '';
-    this.clientSecret = '';
-    this.notification.information('Credenciais removidas.');
   }
 
   async listar(page: number): Promise<void> {
