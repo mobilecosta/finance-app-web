@@ -22,7 +22,7 @@ function AppRoutes() {
     <Switch>
       <Route path="/login">
         {token ? (
-          <Dashboard />
+          <Redirect to="/dashboard" />
         ) : (
           <Login />
         )}
