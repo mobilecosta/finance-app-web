@@ -1,192 +1,84 @@
 # Finance Pro Web
 
-Um dashboard web moderno e responsivo desenvolvido com **React**, **TypeScript** e **Tailwind CSS** para gerenciar finanças pessoais.
+Aplicação web de gestão financeira e emissão de NFS-e construída com **Angular 22** e **PO UI 22 (`@po-ui/ng-components`, `@po-ui/ng-templates`, `@po-ui/style`)**.
 
-![React](https://img.shields.io/badge/React-19-blue.svg)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue.svg)
-![Vite](https://img.shields.io/badge/Vite-8.1-purple.svg)
+## Stack
+
+- **Angular 22** (Standalone Components, Signals, Functional Guards & Interceptors)
+- **PO UI 22** (`po-toolbar`, `po-menu`, `po-page-login`, `po-page-default`, `po-widget`, `po-chart`, `po-table`, `po-modal`, `po-tabs`, `po-field`, `PoNotificationService`, `PoDialogService`)
+- **TypeScript 6**
+- **Vercel** (deploy estático SPA com `dist/finance-app-web/browser`)
 
 ## Funcionalidades
 
-- Autenticação com email/senha (cadastro e login)
-- Dashboard com métricas, gráficos e transações recentes
-- CRUD de transações financeiras
-- CRUD de contas bancárias
-- CRUD de categorias
-- Interface responsiva com tema escuro
+- **Autenticação**: Login (`po-page-login`), Cadastro (`/signup`) e OAuth Callback (`/auth/callback`) integrados ao `finance-backend`.
+- **Dashboard**: KPIs de saldo, receitas, despesas e total de transações, gráficos de receitas vs despesas e distribuição por categoria (`po-chart`) e tabela de transações recentes.
+- **Transações**: CRUD completo com paginação e modais PO UI.
+- **Contas e Categorias**: CRUD completo com tabela e modais PO UI.
+- **Empresas (ACBr API)**:
+  - Cadastro, listagem, edição e exclusão de empresas.
+  - **Certificado Digital A1 (`.pfx` / `.p12`)**: upload em Base64 + senha, consulta de titular/emissor/validade e remoção.
+  - **Configuração de NFS-e**: ambiente (homologação/produção) e parâmetros de RPS.
+- **NFS-e (ACBr API)**: Credenciais, listagem paginada, consulta detalhada, emissão (DPS) e cancelamento.
+- **Migrações Financeiro**: Prévia de importação de planilhas do Google Sheets (via backend ou API key) com exportação JSON.
+- **Testes**: Listagem, execução dos testes ACBr e visualização de relatórios HTML.
+- **Configurações**: Perfil do usuário autenticado e informações do sistema.
 
-## Stack Tecnológico
+## Executando localmente
 
-- **React 19** + **TypeScript**
-- **Vite 8** (build tool)
-- **React Router 7** (roteamento)
-- **Tailwind CSS 4** (estilização)
-- **Zustand** (estado global)
-- **Axios** (HTTP client)
-- **Recharts** (gráficos)
-- **Lucide React** (ícones)
+### Pré-requisitos
 
-## Requisitos
+- Node.js 20.11+ (recomendado Node 22)
+- npm 10+
 
-- Node.js 18+ e pnpm 9+
-
-## Instalação
+### Instalação e desenvolvimento
 
 ```bash
-git clone https://github.com/mobilecosta/finance-app-web.git
-cd finance-app-web
-pnpm install
+npm install
+npm start
 ```
 
-### Configurar variáveis de ambiente
+A aplicação ficará disponível em `http://localhost:4200`.
 
-Crie um arquivo `.env`:
-
-```env
-VITE_API_URL=https://finance-backend-mobile.vercel.app/api
-```
-
-### Iniciar em desenvolvimento
+### Build de produção
 
 ```bash
-pnpm dev
+npm run build
 ```
 
-Acessar em `http://localhost:5173`
+Os arquivos gerados ficam em `dist/finance-app-web/browser`.
 
-## Estrutura do Projeto
+## Configuração da API
 
-```
-src/
-├── components/
-│   ├── Layout.tsx              # Layout com sidebar
-│   └── ProtectedRoute.tsx      # Rotas protegidas
-├── pages/
-│   ├── Login.tsx               # Login/Cadastro
-│   ├── AuthCallback.tsx        # Callback de email confirmation
-│   ├── Dashboard.tsx           # Dashboard com gráficos
-│   ├── Transactions.tsx        # CRUD de transações
-│   ├── Accounts.tsx            # CRUD de contas
-│   ├── Categories.tsx          # CRUD de categorias
-│   └── Settings.tsx            # Configurações
-├── services/
-│   └── api.ts                  # Cliente Axios + endpoints
-├── store/
-│   └── authStore.ts            # Estado de autenticação (Zustand)
-├── App.tsx                     # Rotas
-├── main.tsx                    # Entry point
-└── index.css                   # Estilos globais
+A URL padrão da API está configurada em `src/environments/environment.ts`:
+
+```ts
+export const environment = {
+  apiUrl: 'https://finance-backend-mobile.vercel.app/api',
+};
 ```
 
-## APIs Consumidas
+## PO UI MCP (Cursor / IA)
 
-O frontend consome a API do **Finance Backend** (`finance-backend-mobile.vercel.app`):
+O servidor MCP oficial do PO UI (`@po-ui/mcp`) está configurado em `.cursor/mcp.json`:
 
-### Autenticação
-
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| POST | `/api/auth/signup` | Cadastro |
-| POST | `/api/auth/signin` | Login |
-| POST | `/api/auth/signout` | Logout |
-| GET | `/api/auth/user` | Dados do usuário |
-
-### Financeiro (requer token)
-
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| GET | `/api/finance/dashboard/metrics` | Métricas do dashboard |
-| GET | `/api/finance/transactions` | Listar transações |
-| POST | `/api/finance/transactions` | Criar transação |
-| PUT | `/api/finance/transactions/:id` | Atualizar transação |
-| DELETE | `/api/finance/transactions/:id` | Remover transação |
-| GET | `/api/finance/accounts` | Listar contas |
-| POST | `/api/finance/accounts` | Criar conta |
-| PUT | `/api/finance/accounts/:id` | Atualizar conta |
-| DELETE | `/api/finance/accounts/:id` | Remover conta |
-| GET | `/api/finance/categories` | Listar categorias |
-| POST | `/api/finance/categories` | Criar categoria |
-| PUT | `/api/finance/categories/:id` | Atualizar categoria |
-| DELETE | `/api/finance/categories/:id` | Remover categoria |
-
-## NFS-e e Empresas (ACBr API)
-
-O módulo **NFS-e** e **Empresas** consome a [ACBr API](https://acbr.api.br/) para emissão de Nota Fiscal de Serviços Eletrônica e gestão de empresas/prestadores.
-
-### Arquitetura
-
-As requisições são roteadas através do **Finance Backend** para evitar problemas de CORS:
-
-```
-Frontend (React)
-    ↓ axios /api/acbr/*
-Backend (Express)
-    ↓ fetch
-ACBr API (hom.acbr.api.br | prod.acbr.api.br)
+```json
+{
+  "mcpServers": {
+    "po-ui": {
+      "command": "npx",
+      "args": ["-y", "@po-ui/mcp"]
+    }
+  }
+}
 ```
 
-### Endpoints ACBr (proxy via backend)
+Documentação: [https://po-ui.io/documentation/ia-tools-mcp](https://po-ui.io/documentation/ia-tools-mcp)
 
-#### Autenticação
+## Deploy na Vercel
 
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| POST | `/api/acbr/auth` | Autentica na ACBr API e retorna access_token |
+O arquivo `vercel.json` já está configurado para o build do Angular 22:
 
-Body: `{ client_id, client_secret }`
-
-#### Empresas
-
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| GET | `/api/acbr/empresas` | Listar empresas |
-| POST | `/api/acbr/empresas` | Cadastrar empresa |
-| GET | `/api/acbr/empresas/{cpf_cnpj}` | Consultar empresa |
-| PUT | `/api/acbr/empresas/{cpf_cnpj}` | Alterar empresa |
-| DELETE | `/api/acbr/empresas/{cpf_cnpj}` | Deletar empresa |
-| GET | `/api/acbr/empresas/{cpf_cnpj}/certificado` | Consultar certificado |
-| PUT | `/api/acbr/empresas/{cpf_cnpj}/certificado` | Cadastrar certificado |
-| DELETE | `/api/acbr/empresas/{cpf_cnpj}/certificado` | Deletar certificado |
-| GET | `/api/acbr/empresas/{cpf_cnpj}/nfse` | Consultar config NFS-e |
-| PUT | `/api/acbr/empresas/{cpf_cnpj}/nfse` | Alterar config NFS-e |
-
-#### NFS-e
-
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| GET | `/api/acbr/nfse` | Listar NFS-e |
-| GET | `/api/acbr/nfse/{id}` | Consultar NFS-e |
-| POST | `/api/acbr/nfse/dps` | Emitir NFS-e |
-| POST | `/api/acbr/nfse/{id}/cancelamento` | Cancelar NFS-e |
-| GET | `/api/acbr/nfse/{id}/cancelamento` | Consultar cancelamento |
-| POST | `/api/acbr/nfse/{id}/sincronizar` | Sincronizar com prefeitura |
-| GET | `/api/acbr/nfse/cidades` | Listar cidades atendidas |
-| GET | `/api/acbr/nfse/cidades/{codigo_ibge}` | Metadados da cidade |
-
-> Parâmetro `ambiente=homologacao|producao` disponível em todos os endpoints.
-
-### Credenciais
-
-Configure no `.env` ou pela interface em **NFS-e > Credenciais**:
-
-```env
-VITE_ACBR_CLIENT_ID=seu-client-id
-VITE_ACBR_CLIENT_SECRET=seu-client-secret
-```
-
-### Documentação oficial ACBr
-
-- [https://dev.acbr.api.br/docs/nfse](https://dev.acbr.api.br/docs/nfse)
-- [https://dev.acbr.api.br/docs/empresas](https://dev.acbr.api.br/docs/empresas)
-- [https://dev.acbr.api.br/docs/autenticacao](https://dev.acbr.api.br/docs/autenticacao)
-
-## Build & Deploy
-
-```bash
-pnpm build      # Build produção
-vercel          # Deploy no Vercel
-```
-
----
-
-Desenvolvido por [mobilecosta](https://github.com/mobilecosta)
+- **Build Command**: `npm run build`
+- **Output Directory**: `dist/finance-app-web/browser`
+- **SPA Rewrite**: todas as rotas redirecionam para `/index.html`

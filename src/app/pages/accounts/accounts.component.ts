@@ -1,0 +1,213 @@
+import { Component, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import {
+  PoDialogService,
+  PoFieldModule,
+  PoLoadingModule,
+  PoModalAction,
+  PoModalComponent,
+  PoModalModule,
+  PoNotificationService,
+  PoPageAction,
+  PoPageModule,
+  PoSelectOption,
+  PoTableAction,
+  PoTableColumn,
+  PoTableModule,
+} from '@po-ui/ng-components';
+import { Account, FinanceApiService } from '../../core/finance-api.service';
+
+@Component({
+  selector: 'app-accounts',
+  standalone: true,
+  imports: [FormsModule, PoPageModule, PoTableModule, PoModalModule, PoFieldModule, PoLoadingModule],
+  template: `
+    <po-page-default
+      p-title="Contas"
+      p-subtitle="Gerencie suas contas bancárias"
+      [p-actions]="pageActions"
+    >
+      @if (loading()) {
+        <po-loading-overlay p-text="Carregando contas..."></po-loading-overlay>
+      }
+
+      <po-table
+        [p-columns]="columns"
+        [p-items]="items()"
+        [p-actions]="tableActions"
+        [p-striped]="true"
+        [p-sort]="true"
+      ></po-table>
+
+      <po-modal
+        #accountModal
+        [p-title]="editingId() ? 'Editar Conta' : 'Nova Conta'"
+        [p-primary-action]="saveAction"
+        [p-secondary-action]="cancelAction"
+      >
+        <po-input
+          name="name"
+          p-label="Nome"
+          p-placeholder="Ex: Conta Corrente"
+          [p-required]="true"
+          [(ngModel)]="form.name"
+        ></po-input>
+
+        <po-select
+          name="type"
+          p-label="Tipo"
+          [p-options]="typeOptions"
+          [ngModel]="form.type"
+          (p-change)="form.type = $event"
+        ></po-select>
+
+        <po-decimal
+          name="balance"
+          p-label="Saldo Inicial"
+          [p-required]="true"
+          [(ngModel)]="form.balance"
+        ></po-decimal>
+
+        <po-input
+          name="color"
+          p-label="Cor (hex)"
+          p-placeholder="#3b82f6"
+          [(ngModel)]="form.color"
+        ></po-input>
+      </po-modal>
+    </po-page-default>
+  `,
+})
+export class AccountsComponent implements OnInit {
+  @ViewChild('accountModal') accountModal!: PoModalComponent;
+
+  private readonly api = inject(FinanceApiService);
+  private readonly notification = inject(PoNotificationService);
+  private readonly dialog = inject(PoDialogService);
+
+  readonly loading = signal(true);
+  readonly editingId = signal<number | null>(null);
+  readonly items = signal<any[]>([]);
+
+  form = { name: '', type: 'checking', balance: 0, color: '#3b82f6', icon: 'wallet.pass' };
+
+  readonly typeOptions: PoSelectOption[] = [
+    { label: 'Corrente', value: 'checking' },
+    { label: 'Poupança', value: 'savings' },
+    { label: 'Crédito', value: 'credit' },
+    { label: 'Investimento', value: 'investment' },
+  ];
+
+  readonly pageActions: PoPageAction[] = [
+    { label: 'Nova Conta', icon: 'an an-plus', action: () => this.openCreate() },
+  ];
+
+  readonly columns: PoTableColumn[] = [
+    { property: 'name', label: 'Nome' },
+    { property: 'typeLabel', label: 'Tipo' },
+    { property: 'balance', label: 'Saldo', type: 'currency', format: 'BRL' },
+    {
+      property: 'statusKey',
+      label: 'Status',
+      type: 'label',
+      labels: [
+        { value: 'active', color: 'color-11', label: 'Ativa' },
+        { value: 'inactive', color: 'color-07', label: 'Inativa' },
+      ],
+    },
+    { property: 'createdAtFormatted', label: 'Criada em' },
+  ];
+
+  readonly tableActions: PoTableAction[] = [
+    { label: 'Editar', icon: 'an an-pencil', action: (row: any) => this.openEdit(row._raw) },
+    { label: 'Excluir', icon: 'an an-trash', type: 'danger', action: (row: any) => this.confirmDelete(row._raw) },
+  ];
+
+  readonly saveAction: PoModalAction = { label: 'Salvar', action: () => this.save() };
+  readonly cancelAction: PoModalAction = { label: 'Cancelar', action: () => this.accountModal.close() };
+
+  ngOnInit(): void {
+    this.loadAccounts();
+  }
+
+  async loadAccounts(): Promise<void> {
+    this.loading.set(true);
+    try {
+      const res = await this.api.listAccounts();
+      const typeMap: Record<string, string> = {
+        checking: 'Corrente',
+        savings: 'Poupança',
+        credit: 'Crédito',
+        investment: 'Investimento',
+      };
+      this.items.set(
+        (res.items || []).map((a) => ({
+          ...a,
+          typeLabel: typeMap[a.type] || a.type,
+          statusKey: a.isActive ? 'active' : 'inactive',
+          createdAtFormatted: a.createdAt ? new Date(a.createdAt).toLocaleDateString('pt-BR') : '-',
+          _raw: a,
+        }))
+      );
+    } catch (err: any) {
+      this.notification.error(err?.error?.message || 'Erro ao carregar contas');
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  openCreate(): void {
+    this.editingId.set(null);
+    this.form = { name: '', type: 'checking', balance: 0, color: '#3b82f6', icon: 'wallet.pass' };
+    this.accountModal.open();
+  }
+
+  openEdit(account: Account): void {
+    this.editingId.set(account.id);
+    this.form = {
+      name: account.name,
+      type: account.type,
+      balance: Number(account.balance),
+      color: account.color,
+      icon: account.icon,
+    };
+    this.accountModal.open();
+  }
+
+  async save(): Promise<void> {
+    if (!this.form.name.trim()) {
+      this.notification.warning('Informe o nome da conta.');
+      return;
+    }
+    try {
+      const id = this.editingId();
+      if (id) {
+        await this.api.updateAccount(id, { ...this.form, balance: Number(this.form.balance) });
+        this.notification.success('Conta atualizada!');
+      } else {
+        await this.api.createAccount({ ...this.form, balance: Number(this.form.balance) });
+        this.notification.success('Conta criada!');
+      }
+      this.accountModal.close();
+      this.loadAccounts();
+    } catch (err: any) {
+      this.notification.error(err?.error?.message || 'Erro ao salvar conta');
+    }
+  }
+
+  confirmDelete(account: Account): void {
+    this.dialog.confirm({
+      title: 'Confirmar exclusão',
+      message: `Deseja excluir a conta "${account.name}"?`,
+      confirm: async () => {
+        try {
+          await this.api.deleteAccount(account.id);
+          this.notification.success('Conta excluída.');
+          this.loadAccounts();
+        } catch (err: any) {
+          this.notification.error(err?.error?.message || 'Erro ao excluir conta');
+        }
+      },
+    });
+  }
+}
