@@ -502,6 +502,21 @@ export class NfseComponent implements OnInit {
     return this.companyEnvironments[digits] === 'producao' ? 'producao' : 'homologacao';
   }
 
+  private formatBrazilDpsDates(date: Date): { dhEmi: string; dCompet: string } {
+    const brt = new Date(date.getTime() - 3 * 60 * 60 * 1000);
+    const yyyy = brt.getUTCFullYear();
+    const mm = String(brt.getUTCMonth() + 1).padStart(2, '0');
+    const dd = String(brt.getUTCDate()).padStart(2, '0');
+    const hh = String(brt.getUTCHours()).padStart(2, '0');
+    const mi = String(brt.getUTCMinutes()).padStart(2, '0');
+    const ss = String(brt.getUTCSeconds()).padStart(2, '0');
+    const dCompet = `${yyyy}-${mm}-${dd}`;
+    return {
+      dhEmi: `${dCompet}T${hh}:${mi}:${ss}-03:00`,
+      dCompet,
+    };
+  }
+
   onPrestadorComboChange(cpfCnpj: string): void {
     this.emitCnpjPrest = cpfCnpj || '';
     const empresa = this.empresas.find((e) => e.cpf_cnpj === this.emitCnpjPrest);
@@ -593,6 +608,7 @@ export class NfseComponent implements OnInit {
     const pAliq = Number(this.emitAliq || 0);
     const vISSQN = Number(((vServ * pAliq) / 100).toFixed(2));
     const emissionDate = new Date(Date.now() - 5 * 60 * 1000);
+    const { dhEmi, dCompet } = this.formatBrazilDpsDates(emissionDate);
     const ambiente = this.getAmbienteForCompany(prestDoc);
     try {
       const res = await this.api.emitirNfse({
@@ -601,8 +617,8 @@ export class NfseComponent implements OnInit {
         referencia: `NFSE-${Date.now()}`,
         infDPS: {
           tpAmb: ambiente === 'producao' ? 1 : 2,
-          dhEmi: emissionDate.toISOString(),
-          dCompet: emissionDate.toISOString().split('T')[0],
+          dhEmi,
+          dCompet,
           prest: prestDoc.length === 11 ? { CPF: prestDoc } : { CNPJ: prestDoc },
           toma: {
             ...(tomDoc.length === 11 ? { CPF: tomDoc } : { CNPJ: tomDoc }),
