@@ -16,6 +16,8 @@ export interface PaginationParams {
   page?: number;
   pageSize?: number;
   search?: string;
+  year?: number;
+  month?: number;
 }
 
 export interface Client {
@@ -187,6 +189,8 @@ export class FinanceApiService {
     let httpParams = new HttpParams();
     if (params?.page) httpParams = httpParams.set('page', String(params.page));
     if (params?.pageSize) httpParams = httpParams.set('pageSize', String(params.pageSize));
+    if (params?.year) httpParams = httpParams.set('year', String(params.year));
+    if (params?.month) httpParams = httpParams.set('month', String(params.month));
     return firstValueFrom(
       this.http.get<PaginatedResponse<Transaction>>(`${this.baseUrl}/finance/transactions`, { params: httpParams })
     );

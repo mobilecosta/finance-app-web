@@ -45,6 +45,33 @@ import {
         <po-loading-overlay p-text="Carregando transações..."></po-loading-overlay>
       }
 
+      <div class="po-row fp-mb-2" style="align-items:flex-end;">
+        <div class="po-md-2 po-sm-6">
+          <po-select
+            name="selectedYear"
+            p-label="Ano"
+            [p-options]="yearOptions"
+            [ngModel]="selectedYear"
+            (p-change)="onYearChange($event)"
+          ></po-select>
+        </div>
+        <div class="po-md-3 po-sm-6">
+          <po-select
+            name="selectedMonth"
+            p-label="Mês"
+            [p-options]="monthOptions"
+            [ngModel]="selectedMonth"
+            (p-change)="onMonthChange($event)"
+          ></po-select>
+        </div>
+      </div>
+
+      @if (!loading() && tableItems().length === 0) {
+        <div class="fp-mb-2" style="padding:1rem;border-radius:4px;background:#f8fafc;color:#334155;border:1px solid #e2e8f0;">
+          Nenhuma transação encontrada para o ano e mês selecionados.
+        </div>
+      }
+
       <po-table
         [p-columns]="columns"
         [p-items]="tableItems()"
@@ -169,6 +196,29 @@ export class TransactionsComponent implements OnInit {
 
   private categories: Category[] = [];
   private accounts: Account[] = [];
+  private readonly now = new Date();
+  selectedYear = String(this.now.getFullYear());
+  selectedMonth = String(this.now.getMonth() + 1).padStart(2, '0');
+
+  readonly yearOptions: PoSelectOption[] = Array.from({ length: 7 }, (_, i) => {
+    const y = this.now.getFullYear() - 3 + i;
+    return { label: String(y), value: String(y) };
+  });
+
+  readonly monthOptions: PoSelectOption[] = [
+    { label: 'Janeiro', value: '01' },
+    { label: 'Fevereiro', value: '02' },
+    { label: 'Março', value: '03' },
+    { label: 'Abril', value: '04' },
+    { label: 'Maio', value: '05' },
+    { label: 'Junho', value: '06' },
+    { label: 'Julho', value: '07' },
+    { label: 'Agosto', value: '08' },
+    { label: 'Setembro', value: '09' },
+    { label: 'Outubro', value: '10' },
+    { label: 'Novembro', value: '11' },
+    { label: 'Dezembro', value: '12' },
+  ];
 
   form = {
     type: 'expense' as 'income' | 'expense',
@@ -237,11 +287,28 @@ export class TransactionsComponent implements OnInit {
     this.loadData();
   }
 
+  onYearChange(year: string): void {
+    this.selectedYear = year;
+    this.page.set(1);
+    this.loadData();
+  }
+
+  onMonthChange(month: string): void {
+    this.selectedMonth = month;
+    this.page.set(1);
+    this.loadData();
+  }
+
   async loadData(): Promise<void> {
     this.loading.set(true);
     try {
       const [txRes, catRes, accRes] = await Promise.all([
-        this.api.listTransactions({ page: this.page(), pageSize: 20 }),
+        this.api.listTransactions({
+          page: this.page(),
+          pageSize: 20,
+          year: Number(this.selectedYear),
+          month: Number(this.selectedMonth),
+        }),
         this.api.listCategories({ pageSize: 100 }),
         this.api.listAccounts({ pageSize: 100 }),
       ]);
