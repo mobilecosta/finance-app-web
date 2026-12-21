@@ -62,11 +62,11 @@ import { Client, FinanceApiService } from '../../core/finance-api.service';
                 p-placeholder="Selecione a empresa prestadora"
                 [p-options]="empresaOptions()"
                 [ngModel]="listCnpj"
-                (p-change)="listCnpj = $event"
+                (p-change)="onListCompanyChange($event)"
               ></po-combo>
             </div>
             <div class="po-md-5 fp-actions-row" style="padding-bottom:0.5rem;">
-              <po-button p-label="Listar NFS-e" p-kind="primary" (p-click)="listar(1)"></po-button>
+              <po-button p-label="Atualizar" p-kind="primary" (p-click)="listar(1)"></po-button>
               <po-button p-label="Emitir NFS-e" p-icon="an an-plus" (p-click)="openEmitModal()"></po-button>
             </div>
           </div>
@@ -76,6 +76,7 @@ import { Client, FinanceApiService } from '../../core/finance-api.service';
             [p-items]="listItems()"
             [p-actions]="listActions"
             [p-striped]="true"
+            [p-sort]="true"
           ></po-table>
 
           @if (listTotal() > 0) {
@@ -205,8 +206,39 @@ import { Client, FinanceApiService } from '../../core/finance-api.service';
       </po-modal>
 
       <po-modal #detailModal p-title="Detalhes da NFS-e" p-size="lg">
-        @if (detailTarget()) {
-          <pre class="fp-pre">{{ detailTarget() | json }}</pre>
+        @if (detailTarget(); as det) {
+          <div class="po-row fp-mb-2">
+            <div class="po-md-3"><strong>Número:</strong> {{ det.numero || '-' }}</div>
+            <div class="po-md-3"><strong>DPS:</strong> {{ det.DPS ? (det.DPS.serie + '/' + det.DPS.nDPS) : '-' }}</div>
+            <div class="po-md-3"><strong>Status:</strong> {{ det.status || '-' }}</div>
+            <div class="po-md-3"><strong>Ambiente:</strong> {{ det.ambiente === 'producao' ? 'Produção' : 'Homologação' }}</div>
+          </div>
+          <div class="po-row fp-mb-2">
+            <div class="po-md-4"><strong>Emissão:</strong> {{ formatDateTime(det.data_emissao || det.created_at) }}</div>
+            <div class="po-md-4"><strong>Referência:</strong> {{ det.referencia || '-' }}</div>
+            <div class="po-md-4"><strong>Verificação/Chave:</strong> {{ det.codigo_verificacao || det.chave || '-' }}</div>
+          </div>
+          @if (det.mensagens?.length) {
+            <div class="fp-mb-2">
+              <strong>Mensagens da Transmissão:</strong>
+              <ul>
+                @for (m of det.mensagens; track $index) {
+                  <li>
+                    <strong>{{ m.codigo || 'MSG' }}:</strong> {{ m.descricao }}
+                    @if (m.correcao) {
+                      <span> ({{ m.correcao }})</span>
+                    }
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+          @if (det.link_url) {
+            <div class="fp-mb-2">
+              <a [href]="det.link_url" target="_blank" rel="noopener noreferrer">Abrir link da NFS-e</a>
+            </div>
+          }
+          <pre class="fp-pre">{{ det | json }}</pre>
         }
       </po-modal>
     </po-page-default>
@@ -222,7 +254,7 @@ export class NfseComponent implements OnInit {
   private readonly dialog = inject(PoDialogService);
 
   readonly loading = signal(false);
-  readonly listItems = signal<NfseListagemItem[]>([]);
+  readonly listItems = signal<any[]>([]);
   readonly listPage = signal(1);
   readonly listTotal = signal(0);
   readonly detailTarget = signal<NfseDetalhe | null>(null);
@@ -437,30 +469,50 @@ export class NfseComponent implements OnInit {
   };
 
   readonly listColumns: PoTableColumn[] = [
-    { property: 'numero', label: 'Número' },
+    { property: 'numeroDisplay', label: 'Número' },
+    { property: 'dpsDisplay', label: 'Série / DPS' },
     {
       property: 'status',
       label: 'Status',
       type: 'label',
       labels: [
+        { value: 'autorizada', color: 'color-11', label: 'Autorizada' },
         { value: 'autorizado', color: 'color-11', label: 'Autorizado' },
         { value: 'processando', color: 'color-08', label: 'Processando' },
+        { value: 'pendente', color: 'color-08', label: 'Pendente' },
+        { value: 'cancelada', color: 'color-07', label: 'Cancelada' },
         { value: 'cancelado', color: 'color-07', label: 'Cancelado' },
+        { value: 'negada', color: 'color-07', label: 'Negada' },
         { value: 'rejeitado', color: 'color-07', label: 'Rejeitado' },
+        { value: 'erro', color: 'color-07', label: 'Erro' },
       ],
     },
-    { property: 'data_emissao', label: 'Emissão' },
+    { property: 'dataEmissaoFormatted', label: 'Emissão' },
+    { property: 'ambienteLabel', label: 'Ambiente' },
+    { property: 'referenciaDisplay', label: 'Referência' },
+    { property: 'codigoVerificacaoDisplay', label: 'Cód. Verificação / Chave' },
+    { property: 'detalheTransmissao', label: 'Detalhes da Transmissão' },
     { property: 'id', label: 'ID' },
   ];
 
   readonly listActions: PoTableAction[] = [
-    { label: 'Ver detalhes', icon: 'an an-eye', action: (row: NfseListagemItem) => this.verDetalhes(row) },
+    { label: 'Ver detalhes', icon: 'an an-eye', action: (row: any) => this.verDetalhes(row._raw || row) },
+    {
+      label: 'Abrir NFS-e',
+      icon: 'an an-arrow-square-out',
+      disabled: (row: any) => !(row._raw?.link_url || row.link_url),
+      action: (row: any) => {
+        const url = row._raw?.link_url || row.link_url;
+        if (url) window.open(url, '_blank', 'noopener,noreferrer');
+      },
+    },
     {
       label: 'Cancelar NFS-e',
       icon: 'an an-x-circle',
       type: 'danger',
-      disabled: (row: NfseListagemItem) => row.status === 'cancelado',
-      action: (row: NfseListagemItem) => this.confirmarCancelamento(row),
+      disabled: (row: any) =>
+        ['cancelado', 'cancelada', 'negada', 'rejeitado', 'erro'].includes(String(row.status || '').toLowerCase()),
+      action: (row: any) => this.confirmarCancelamento(row._raw || row),
     },
   ];
 
@@ -486,20 +538,71 @@ export class NfseComponent implements OnInit {
           };
         })
       );
-      if (!this.listCnpj && this.empresas[0]) {
-        this.listCnpj = this.empresas[0].cpf_cnpj;
-      }
       if (!this.emitCnpjPrest && this.empresas[0]) {
         this.onPrestadorComboChange(this.empresas[0].cpf_cnpj);
+      }
+      if (!this.listCnpj && this.empresas[0]) {
+        this.listCnpj = this.empresas[0].cpf_cnpj;
+        await this.listar(1);
       }
     } catch {
       // credenciais podem não estar configuradas ainda
     }
   }
 
+  onListCompanyChange(cpfCnpj: string): void {
+    this.listCnpj = cpfCnpj || '';
+    if (this.listCnpj) {
+      this.onPrestadorComboChange(this.listCnpj);
+      void this.listar(1);
+    } else {
+      this.listItems.set([]);
+      this.listTotal.set(0);
+      this.listPage.set(1);
+    }
+  }
+
+  formatDateTime(value?: string): string {
+    if (!value) return '-';
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return value;
+    return d.toLocaleString('pt-BR');
+  }
+
+  private formatTransmissionDetails(item: NfseListagemItem): string {
+    if (Array.isArray(item.mensagens) && item.mensagens.length > 0) {
+      return item.mensagens
+        .map((m) => [m.codigo ? `[${m.codigo}]` : '', m.descricao || '', m.correcao ? `(${m.correcao})` : ''].filter(Boolean).join(' '))
+        .join(' | ');
+    }
+    const status = String(item.status || '').toLowerCase();
+    if (status === 'autorizada' || status === 'autorizado') {
+      return 'Autorizada com sucesso';
+    }
+    if (status === 'cancelada' || status === 'cancelado') {
+      return 'Nota cancelada';
+    }
+    return '-';
+  }
+
   private getAmbienteForCompany(cpfCnpj?: string): 'homologacao' | 'producao' {
     const digits = String(cpfCnpj || '').replace(/\D/g, '');
     return this.companyEnvironments[digits] === 'producao' ? 'producao' : 'homologacao';
+  }
+
+  private formatBrazilDpsDates(date: Date): { dhEmi: string; dCompet: string } {
+    const brt = new Date(date.getTime() - 3 * 60 * 60 * 1000);
+    const yyyy = brt.getUTCFullYear();
+    const mm = String(brt.getUTCMonth() + 1).padStart(2, '0');
+    const dd = String(brt.getUTCDate()).padStart(2, '0');
+    const hh = String(brt.getUTCHours()).padStart(2, '0');
+    const mi = String(brt.getUTCMinutes()).padStart(2, '0');
+    const ss = String(brt.getUTCSeconds()).padStart(2, '0');
+    const dCompet = `${yyyy}-${mm}-${dd}`;
+    return {
+      dhEmi: `${dCompet}T${hh}:${mi}:${ss}-03:00`,
+      dCompet,
+    };
   }
 
   onPrestadorComboChange(cpfCnpj: string): void {
@@ -537,7 +640,19 @@ export class NfseComponent implements OnInit {
     try {
       const ambiente = this.getAmbienteForCompany(this.listCnpj);
       const res = await this.api.listarNfse(this.listCnpj, ambiente, 10, (page - 1) * 10);
-      this.listItems.set(res.data || []);
+      this.listItems.set(
+        (res.data || []).map((item) => ({
+          ...item,
+          numeroDisplay: item.numero || '-',
+          dpsDisplay: item.DPS ? `${item.DPS.serie || '-'}/${item.DPS.nDPS || '-'}` : '-',
+          dataEmissaoFormatted: this.formatDateTime(item.data_emissao || item.created_at),
+          ambienteLabel: item.ambiente === 'producao' ? 'Produção' : 'Homologação',
+          referenciaDisplay: item.referencia || '-',
+          codigoVerificacaoDisplay: item.codigo_verificacao || item.chave || '-',
+          detalheTransmissao: this.formatTransmissionDetails(item),
+          _raw: item,
+        }))
+      );
       this.listTotal.set(res['@count'] || 0);
       this.listPage.set(page);
     } catch (err) {
@@ -593,6 +708,7 @@ export class NfseComponent implements OnInit {
     const pAliq = Number(this.emitAliq || 0);
     const vISSQN = Number(((vServ * pAliq) / 100).toFixed(2));
     const emissionDate = new Date(Date.now() - 5 * 60 * 1000);
+    const { dhEmi, dCompet } = this.formatBrazilDpsDates(emissionDate);
     const ambiente = this.getAmbienteForCompany(prestDoc);
     try {
       const res = await this.api.emitirNfse({
@@ -601,8 +717,8 @@ export class NfseComponent implements OnInit {
         referencia: `NFSE-${Date.now()}`,
         infDPS: {
           tpAmb: ambiente === 'producao' ? 1 : 2,
-          dhEmi: emissionDate.toISOString(),
-          dCompet: emissionDate.toISOString().split('T')[0],
+          dhEmi,
+          dCompet,
           prest: prestDoc.length === 11 ? { CPF: prestDoc } : { CNPJ: prestDoc },
           toma: {
             ...(tomDoc.length === 11 ? { CPF: tomDoc } : { CNPJ: tomDoc }),

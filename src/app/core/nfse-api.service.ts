@@ -8,17 +8,26 @@ export interface NfseCredentials {
   clientSecret: string;
 }
 
+export interface NfseMensagem {
+  codigo?: string;
+  descricao?: string;
+  correcao?: string;
+}
+
 export interface NfseListagemItem {
   id: string;
   created_at: string;
   status: string;
   numero: string;
   codigo_verificacao: string;
+  chave?: string;
   link_url: string;
   data_emissao: string;
   ambiente: string;
   referencia: string;
+  provedor?: string;
   DPS?: { serie: string; nDPS: string };
+  mensagens?: NfseMensagem[];
 }
 
 export interface NfseDetalhe extends NfseListagemItem {
