@@ -135,7 +135,7 @@ export class CategoriesComponent implements OnInit {
         }))
       );
     } catch (err: any) {
-      this.notification.error(err?.error?.message || 'Erro ao carregar categorias');
+      this.notification.error(err?.error?.message || err?.error?.error || 'Erro ao carregar categorias');
     } finally {
       this.loading.set(false);
     }

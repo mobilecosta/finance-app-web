@@ -150,7 +150,7 @@ export class AccountsComponent implements OnInit {
         }))
       );
     } catch (err: any) {
-      this.notification.error(err?.error?.message || 'Erro ao carregar contas');
+      this.notification.error(err?.error?.message || err?.error?.error || 'Erro ao carregar contas');
     } finally {
       this.loading.set(false);
     }
@@ -191,7 +191,7 @@ export class AccountsComponent implements OnInit {
       this.accountModal.close();
       this.loadAccounts();
     } catch (err: any) {
-      this.notification.error(err?.error?.message || 'Erro ao salvar conta');
+      this.notification.error(err?.error?.message || err?.error?.error || 'Erro ao salvar conta');
     }
   }
 
@@ -205,7 +205,7 @@ export class AccountsComponent implements OnInit {
           this.notification.success('Conta excluída.');
           this.loadAccounts();
         } catch (err: any) {
-          this.notification.error(err?.error?.message || 'Erro ao excluir conta');
+          this.notification.error(err?.error?.message || err?.error?.error || 'Erro ao excluir conta');
         }
       },
     });
