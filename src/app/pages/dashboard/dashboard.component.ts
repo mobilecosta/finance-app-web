@@ -94,16 +94,17 @@ import { DashboardMetrics, FinanceApiService } from '../../core/finance-api.serv
         </div>
 
         <div class="po-row fp-mb-2">
-          <div class="po-md-6">
+          <div [class]="monthlyChartWide() ? 'po-md-12' : 'po-md-6'">
             <po-chart
               p-title="Receitas vs Despesas"
               [p-type]="barChartType"
               [p-categories]="monthlyCategories()"
               [p-series]="monthlySeries()"
-              [p-height]="300"
+              [p-options]="monthlyChartOptions()"
+              [p-height]="monthlyChartHeight()"
             ></po-chart>
           </div>
-          <div class="po-md-6">
+          <div [class]="monthlyChartWide() ? 'po-md-12' : 'po-md-6'">
             <po-chart
               p-title="Distribuição por Categoria"
               [p-type]="categoryChartType()"
@@ -172,6 +173,12 @@ export class DashboardComponent implements OnInit {
 
   readonly monthlyCategories = signal<string[]>([]);
   readonly monthlySeries = signal<PoChartSerie[]>([]);
+  readonly monthlyChartWide = signal(false);
+  readonly monthlyChartHeight = signal(300);
+  readonly monthlyChartOptions = signal<PoChartOptions>({
+    legend: true,
+    axis: { minRange: 0 },
+  });
   readonly categorySeries = signal<PoChartSerie[]>([]);
   readonly categoryChartCategories = signal<string[]>([]);
   readonly categoryChartType = signal<PoChartType>(PoChartType.Donut);
@@ -194,6 +201,7 @@ export class DashboardComponent implements OnInit {
     '#64748b',
   ];
   private readonly maxChartCategories = 8;
+  private readonly monthShortLabels = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
   readonly recentColumns: PoTableColumn[] = [
     { property: 'description', label: 'Descrição' },
@@ -225,6 +233,69 @@ export class DashboardComponent implements OnInit {
   onMonthChange(month: string): void {
     this.selectedMonth = month;
     this.loadMetrics();
+  }
+
+  private formatMonthLabel(month: string): string {
+    const monthNumber = Number(String(month || '').slice(5, 7));
+    return this.monthShortLabels[monthNumber - 1] || month;
+  }
+
+  private buildMonthlyRows(
+    monthlyData: Array<{ month: string; income: number; expense: number }>
+  ): Array<{ month: string; income: number; expense: number }> {
+    const byMonth = new Map(
+      (monthlyData || []).map((item) => [String(item.month || '').slice(0, 7), item])
+    );
+
+    if (this.period() === 'year') {
+      return Array.from({ length: 12 }, (_, index) => {
+        const month = `${this.selectedYear}-${String(index + 1).padStart(2, '0')}`;
+        const current = byMonth.get(month);
+        return {
+          month,
+          income: Number(current?.income || 0),
+          expense: Number(current?.expense || 0),
+        };
+      });
+    }
+
+    if (this.period() === 'quarter') {
+      const monthNumber = Number(this.selectedMonth);
+      const quarterStart = Math.floor((monthNumber - 1) / 3) * 3 + 1;
+      return [quarterStart, quarterStart + 1, quarterStart + 2].map((monthIndex) => {
+        const month = `${this.selectedYear}-${String(monthIndex).padStart(2, '0')}`;
+        const current = byMonth.get(month);
+        return {
+          month,
+          income: Number(current?.income || 0),
+          expense: Number(current?.expense || 0),
+        };
+      });
+    }
+
+    return [...(monthlyData || [])].sort((a, b) => String(a.month).localeCompare(String(b.month)));
+  }
+
+  private applyMonthlyChart(
+    monthlyData: Array<{ month: string; income: number; expense: number }>
+  ): void {
+    const rows = this.buildMonthlyRows(monthlyData);
+    const wide = rows.length >= 8;
+    this.monthlyChartWide.set(wide);
+    this.monthlyCategories.set(rows.map((row) => this.formatMonthLabel(row.month)));
+    this.monthlySeries.set([
+      { label: 'Receitas', data: rows.map((row) => row.income), color: '#0f766e' },
+      { label: 'Despesas', data: rows.map((row) => row.expense), color: '#b91c1c' },
+    ]);
+    this.monthlyChartHeight.set(wide ? 360 : 300);
+    this.monthlyChartOptions.set({
+      legend: true,
+      axis: {
+        minRange: 0,
+        rotateLegend: wide ? -40 : 0,
+        paddingBottom: wide ? 72 : 48,
+      },
+    });
   }
 
   private applyCategoryChart(
@@ -304,11 +375,7 @@ export class DashboardComponent implements OnInit {
         Number(this.selectedMonth)
       );
       this.metrics.set(data);
-      this.monthlyCategories.set((data.monthlyData || []).map((d) => d.month));
-      this.monthlySeries.set([
-        { label: 'Receitas', data: (data.monthlyData || []).map((d) => d.income) },
-        { label: 'Despesas', data: (data.monthlyData || []).map((d) => d.expense) },
-      ]);
+      this.applyMonthlyChart(data.monthlyData || []);
       this.applyCategoryChart(data.categoryDistribution || []);
       this.recentItems.set(
         (data.recentTransactions || []).map((tx) => ({
