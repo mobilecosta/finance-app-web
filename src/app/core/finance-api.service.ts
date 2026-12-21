@@ -121,11 +121,16 @@ export class FinanceApiService {
   private readonly baseUrl = environment.apiUrl.trim().replace(/\/+$/, '');
 
   // Dashboard
-  getDashboardMetrics(period: 'month' | 'quarter' | 'year' = 'month'): Promise<DashboardMetrics> {
+  getDashboardMetrics(
+    period: 'month' | 'quarter' | 'year' = 'month',
+    year?: number,
+    month?: number
+  ): Promise<DashboardMetrics> {
+    let params = new HttpParams().set('period', period);
+    if (year) params = params.set('year', String(year));
+    if (month) params = params.set('month', String(month));
     return firstValueFrom(
-      this.http.get<DashboardMetrics>(`${this.baseUrl}/finance/dashboard/metrics`, {
-        params: new HttpParams().set('period', period),
-      })
+      this.http.get<DashboardMetrics>(`${this.baseUrl}/finance/dashboard/metrics`, { params })
     );
   }
 

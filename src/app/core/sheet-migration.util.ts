@@ -414,12 +414,23 @@ export function normalizeTab(
 
 /* ---------------- leitura: backend (migração direta) ---------------- */
 
+/** Normaliza nomes equivalentes de categorias na migração (ex.: Acertos -> Acerto, Ajustes -> Ajuste). */
+export function normalizeMigrationCategoryName(name: string): string {
+  const trimmed = (name || '').trim();
+  if (!trimmed) return '';
+  const key = norm(trimmed);
+  if (key === 'acerto' || key === 'acertos') return 'Acerto';
+  if (key === 'ajuste' || key === 'ajustes') return 'Ajuste';
+  return trimmed;
+}
+
 /** Extrai somente a primeira palavra da descrição/histórico para uso como nome de categoria. */
 export function firstWordFromDescription(description: string): string {
   const trimmed = (description || '').trim();
   if (!trimmed) return '';
   const first = trimmed.split(/\s+/)[0] || '';
-  return first.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '') || first;
+  const cleaned = first.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '') || first;
+  return normalizeMigrationCategoryName(cleaned);
 }
 
 /** Chama GET /migration/sheet-preview do finance-backend (requer login). */
@@ -440,7 +451,7 @@ export async function fetchTabViaBackend(
           description,
           type: r.type ?? '',
           amount: typeof r.amount === 'number' ? r.amount : null,
-          category: derivedCategory || (r.category ?? ''),
+          category: derivedCategory || normalizeMigrationCategoryName(r.category ?? ''),
           status: r.status ?? '',
           raw: {},
         };

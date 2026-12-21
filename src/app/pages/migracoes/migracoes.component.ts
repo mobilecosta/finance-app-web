@@ -26,6 +26,7 @@ import {
   fetchTabViaBackend,
   firstWordFromDescription,
   guessMapping,
+  normalizeMigrationCategoryName,
   normalizeTab,
   parseCsv,
 } from '../../core/sheet-migration.util';
@@ -349,6 +350,10 @@ export class MigracoesComponent implements OnInit {
     const categoryCache = new Map<string, number>();
     for (const c of this.categories) {
       categoryCache.set(c.name.trim().toLowerCase(), c.id);
+      const normalized = normalizeMigrationCategoryName(c.name).toLowerCase();
+      if (normalized && !categoryCache.has(normalized)) {
+        categoryCache.set(normalized, c.id);
+      }
     }
 
     this.importing.set(true);
@@ -361,10 +366,11 @@ export class MigracoesComponent implements OnInit {
         this.importProgressText.set(`Importando ${i + 1} de ${items.length} transações...`);
         try {
           let categoryId: number | undefined;
-          const catName =
+          const rawCatName =
             this.mode === 'backend'
               ? firstWordFromDescription(item.description) || (item.category || '').trim()
               : (item.category || '').trim();
+          const catName = normalizeMigrationCategoryName(rawCatName);
           if (catName) {
             const key = catName.toLowerCase();
             categoryId = categoryCache.get(key);

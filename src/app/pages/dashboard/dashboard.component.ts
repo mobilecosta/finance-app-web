@@ -1,13 +1,16 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import {
   PoButtonGroupItem,
   PoButtonGroupModule,
   PoChartModule,
   PoChartSerie,
   PoChartType,
+  PoFieldModule,
   PoLoadingModule,
   PoPageModule,
+  PoSelectOption,
   PoTableColumn,
   PoTableModule,
   PoWidgetModule,
@@ -19,17 +22,40 @@ import { DashboardMetrics, FinanceApiService } from '../../core/finance-api.serv
   standalone: true,
   imports: [
     CurrencyPipe,
+    FormsModule,
     PoPageModule,
     PoWidgetModule,
     PoButtonGroupModule,
+    PoFieldModule,
     PoChartModule,
     PoTableModule,
     PoLoadingModule,
   ],
   template: `
     <po-page-default p-title="Dashboard" p-subtitle="Visão geral de suas finanças">
-      <div class="fp-mb-2 fp-flex-between">
-        <po-button-group [p-buttons]="periodButtons"></po-button-group>
+      <div class="po-row fp-mb-2" style="align-items:flex-end;">
+        <div class="po-md-2 po-sm-6">
+          <po-select
+            name="selectedYear"
+            p-label="Ano"
+            [p-options]="yearOptions"
+            [ngModel]="selectedYear"
+            (p-change)="onYearChange($event)"
+          ></po-select>
+        </div>
+        <div class="po-md-3 po-sm-6">
+          <po-select
+            name="selectedMonth"
+            p-label="Mês"
+            [p-options]="monthOptions"
+            [p-disabled]="period() === 'year'"
+            [ngModel]="selectedMonth"
+            (p-change)="onMonthChange($event)"
+          ></po-select>
+        </div>
+        <div class="po-md-7 po-sm-12" style="padding-bottom:0.5rem;">
+          <po-button-group [p-buttons]="periodButtons"></po-button-group>
+        </div>
       </div>
 
       @if (loading()) {
@@ -105,6 +131,30 @@ export class DashboardComponent implements OnInit {
   readonly error = signal('');
   readonly period = signal<'month' | 'quarter' | 'year'>('month');
 
+  private readonly now = new Date();
+  selectedYear = String(this.now.getFullYear());
+  selectedMonth = String(this.now.getMonth() + 1).padStart(2, '0');
+
+  readonly yearOptions: PoSelectOption[] = Array.from({ length: 7 }, (_, i) => {
+    const y = this.now.getFullYear() - 3 + i;
+    return { label: String(y), value: String(y) };
+  });
+
+  readonly monthOptions: PoSelectOption[] = [
+    { label: 'Janeiro', value: '01' },
+    { label: 'Fevereiro', value: '02' },
+    { label: 'Março', value: '03' },
+    { label: 'Abril', value: '04' },
+    { label: 'Maio', value: '05' },
+    { label: 'Junho', value: '06' },
+    { label: 'Julho', value: '07' },
+    { label: 'Agosto', value: '08' },
+    { label: 'Setembro', value: '09' },
+    { label: 'Outubro', value: '10' },
+    { label: 'Novembro', value: '11' },
+    { label: 'Dezembro', value: '12' },
+  ];
+
   readonly monthlyCategories = signal<string[]>([]);
   readonly monthlySeries = signal<PoChartSerie[]>([]);
   readonly categorySeries = signal<PoChartSerie[]>([]);
@@ -135,11 +185,25 @@ export class DashboardComponent implements OnInit {
     this.loadMetrics();
   }
 
+  onYearChange(year: string): void {
+    this.selectedYear = year;
+    this.loadMetrics();
+  }
+
+  onMonthChange(month: string): void {
+    this.selectedMonth = month;
+    this.loadMetrics();
+  }
+
   async loadMetrics(): Promise<void> {
     this.loading.set(true);
     this.error.set('');
     try {
-      const data = await this.api.getDashboardMetrics(this.period());
+      const data = await this.api.getDashboardMetrics(
+        this.period(),
+        Number(this.selectedYear),
+        Number(this.selectedMonth)
+      );
       this.metrics.set(data);
       this.monthlyCategories.set((data.monthlyData || []).map((d) => d.month));
       this.monthlySeries.set([

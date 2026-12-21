@@ -166,10 +166,42 @@ export class NfseApiService {
     this.cachedToken = null;
   }
 
+  async loadCredentialsFromBackend(): Promise<NfseCredentials | null> {
+    const res = await firstValueFrom(
+      this.http.get<NfseCredentials>(`${this.baseUrl}/finance/settings/acbr`)
+    );
+    if (res?.clientId && res?.clientSecret) {
+      this.saveCredentials({ clientId: res.clientId, clientSecret: res.clientSecret });
+      return { clientId: res.clientId, clientSecret: res.clientSecret };
+    }
+    this.clearCredentials();
+    return null;
+  }
+
+  async saveCredentialsToBackend(creds: NfseCredentials): Promise<NfseCredentials> {
+    const saved = await firstValueFrom(
+      this.http.put<NfseCredentials>(`${this.baseUrl}/finance/settings/acbr`, creds)
+    );
+    this.saveCredentials({ clientId: saved.clientId, clientSecret: saved.clientSecret });
+    return saved;
+  }
+
+  async clearCredentialsFromBackend(): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${this.baseUrl}/finance/settings/acbr`));
+    this.clearCredentials();
+  }
+
   private async getAccessToken(): Promise<string> {
-    const creds = this.getCredentials();
+    let creds = this.getCredentials();
     if (!creds?.clientId || !creds?.clientSecret) {
-      throw new Error('Credenciais ACBr API não configuradas');
+      try {
+        creds = await this.loadCredentialsFromBackend();
+      } catch {
+        // fallback error below
+      }
+    }
+    if (!creds?.clientId || !creds?.clientSecret) {
+      throw new Error('Credenciais ACBr API não configuradas. Configure em Configurações > ACBr.');
     }
     if (this.cachedToken && Date.now() < this.cachedToken.expiresAt - 60000) {
       return this.cachedToken.token;
