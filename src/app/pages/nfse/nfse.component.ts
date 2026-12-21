@@ -751,7 +751,12 @@ export class NfseComponent implements OnInit {
     const prestDoc = String(this.emitCnpjPrest || '').replace(/\D/g, '');
     const tomDoc = String(this.emitCnpjTom || '').replace(/\D/g, '');
     const locPrest = String(this.emitLocPrest || '').trim();
-    const cTribNac = String(this.emitCTribNac || '').trim();
+    const rawCTribNac = String(this.emitCTribNac || '').trim();
+    const cTribNacDigits = rawCTribNac.replace(/\D/g, '');
+    const cTribNac =
+      this.emitProvedor === 'padrao' && cTribNacDigits.length >= 4
+        ? `${cTribNacDigits.slice(0, 2)}.${cTribNacDigits.slice(2, 4)}`
+        : cTribNacDigits || rawCTribNac;
     const cNBS = String(this.emitCNBS || '').trim();
     const vServ = Number(this.emitValor || 0);
     const pAliq = Number(this.emitAliq || 0);
