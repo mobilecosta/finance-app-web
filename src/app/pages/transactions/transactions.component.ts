@@ -54,7 +54,9 @@ import {
       ></po-table>
 
       <div class="fp-mt-2 fp-flex-between">
-        <span class="po-font-text-small">Página {{ page() }}</span>
+        <span class="po-font-text-small">
+          Página {{ page() }} de {{ totalPages() }}@if (total() > 0) { — {{ total() }} registros }
+        </span>
         <div class="fp-actions-row">
           <po-button
             p-label="Anterior"
@@ -158,6 +160,8 @@ export class TransactionsComponent implements OnInit {
   readonly loading = signal(true);
   readonly page = signal(1);
   readonly hasNext = signal(false);
+  readonly total = signal(0);
+  readonly totalPages = signal(1);
   readonly editingId = signal<number | null>(null);
   readonly tableItems = signal<any[]>([]);
   readonly categoryOptions = signal<PoSelectOption[]>([]);
@@ -238,12 +242,21 @@ export class TransactionsComponent implements OnInit {
     try {
       const [txRes, catRes, accRes] = await Promise.all([
         this.api.listTransactions({ page: this.page(), pageSize: 20 }),
-        this.api.listCategories(),
-        this.api.listAccounts(),
+        this.api.listCategories({ pageSize: 100 }),
+        this.api.listAccounts({ pageSize: 100 }),
       ]);
       this.categories = catRes.items || [];
       this.accounts = accRes.items || [];
       this.hasNext.set(!!txRes.hasNext);
+      const total = typeof txRes.total === 'number' ? txRes.total : (txRes.items || []).length;
+      this.total.set(total);
+      this.totalPages.set(
+        typeof txRes.totalPages === 'number'
+          ? Math.max(1, txRes.totalPages)
+          : txRes.hasNext
+            ? this.page() + 1
+            : Math.max(1, this.page())
+      );
       this.categoryOptions.set(this.categories.map((c) => ({ label: c.name, value: String(c.id) })));
       this.accountOptions.set(this.accounts.map((a) => ({ label: a.name, value: String(a.id) })));
       this.tableItems.set(
