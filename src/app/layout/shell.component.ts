@@ -82,8 +82,15 @@ export class ShellComponent {
         { label: 'Testes', link: '/testes' },
       ],
     },
-    { label: 'Empresas', link: '/empresas', icon: 'an an-buildings', shortLabel: 'Empresas' },
-    { label: 'Clientes', link: '/clientes', icon: 'an an-users', shortLabel: 'Clientes' },
+    {
+      label: 'Cadastros',
+      icon: 'an an-address-book',
+      shortLabel: 'Cadastros',
+      subItems: [
+        { label: 'Empresas', link: '/empresas' },
+        { label: 'Clientes', link: '/clientes' },
+      ],
+    },
     {
       label: 'Configurações',
       icon: 'an an-gear',
