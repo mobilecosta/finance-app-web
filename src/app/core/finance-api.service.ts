@@ -242,24 +242,41 @@ export class FinanceApiService {
     );
   }
 
-  getCompanyAcbrEnvironments(): Promise<{ environments: Record<string, 'homologacao' | 'producao'> }> {
+  getCompanyAcbrEnvironments(): Promise<{
+    environments: Record<string, 'homologacao' | 'producao'>;
+    providers?: Record<string, 'nacional' | 'padrao'>;
+  }> {
     return firstValueFrom(
-      this.http.get<{ environments: Record<string, 'homologacao' | 'producao'> }>(
-        `${this.baseUrl}/finance/settings/company-acbr-environments`
-      )
+      this.http.get<{
+        environments: Record<string, 'homologacao' | 'producao'>;
+        providers?: Record<string, 'nacional' | 'padrao'>;
+      }>(`${this.baseUrl}/finance/settings/company-acbr-environments`)
     );
   }
 
   saveCompanyAcbrEnvironment(
     cpfCnpj: string,
-    ambiente: 'homologacao' | 'producao'
-  ): Promise<{ cpfCnpj: string; ambiente: 'homologacao' | 'producao'; environments: Record<string, 'homologacao' | 'producao'> }> {
+    ambiente: 'homologacao' | 'producao',
+    provedor?: 'nacional' | 'padrao'
+  ): Promise<{
+    cpfCnpj: string;
+    ambiente: 'homologacao' | 'producao';
+    provedor?: 'nacional' | 'padrao';
+    environments: Record<string, 'homologacao' | 'producao'>;
+    providers?: Record<string, 'nacional' | 'padrao'>;
+  }> {
     return firstValueFrom(
       this.http.put<{
         cpfCnpj: string;
         ambiente: 'homologacao' | 'producao';
+        provedor?: 'nacional' | 'padrao';
         environments: Record<string, 'homologacao' | 'producao'>;
-      }>(`${this.baseUrl}/finance/settings/company-acbr-environments`, { cpfCnpj, ambiente })
+        providers?: Record<string, 'nacional' | 'padrao'>;
+      }>(`${this.baseUrl}/finance/settings/company-acbr-environments`, {
+        cpfCnpj,
+        ambiente,
+        ...(provedor ? { provedor } : {}),
+      })
     );
   }
 

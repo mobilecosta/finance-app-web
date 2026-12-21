@@ -5,6 +5,7 @@ import {
   PoButtonGroupItem,
   PoButtonGroupModule,
   PoChartModule,
+  PoChartOptions,
   PoChartSerie,
   PoChartType,
   PoFieldModule,
@@ -105,10 +106,24 @@ import { DashboardMetrics, FinanceApiService } from '../../core/finance-api.serv
           <div class="po-md-6">
             <po-chart
               p-title="Distribuição por Categoria"
-              [p-type]="donutChartType"
+              [p-type]="categoryChartType()"
+              [p-categories]="categoryChartCategories()"
               [p-series]="categorySeries()"
-              [p-height]="300"
+              [p-options]="categoryChartOptions()"
+              [p-height]="categoryChartHeight()"
             ></po-chart>
+            @if (categoryItems().length > 0) {
+              <div class="fp-category-list fp-mt-2">
+                @for (item of categoryItems(); track item.category) {
+                  <div class="fp-category-row">
+                    <span class="fp-color-swatch" [style.background]="item.color"></span>
+                    <span class="fp-category-name" [title]="item.category">{{ item.category }}</span>
+                    <span class="fp-category-pct">{{ item.percentage }}%</span>
+                    <span class="fp-category-amount">{{ item.amount | currency:'BRL':'symbol':'1.2-2' }}</span>
+                  </div>
+                }
+              </div>
+            }
           </div>
         </div>
 
@@ -158,10 +173,27 @@ export class DashboardComponent implements OnInit {
   readonly monthlyCategories = signal<string[]>([]);
   readonly monthlySeries = signal<PoChartSerie[]>([]);
   readonly categorySeries = signal<PoChartSerie[]>([]);
+  readonly categoryChartCategories = signal<string[]>([]);
+  readonly categoryChartType = signal<PoChartType>(PoChartType.Donut);
+  readonly categoryChartHeight = signal(300);
+  readonly categoryChartOptions = signal<PoChartOptions>({ legend: true, legendType: 'scroll' });
+  readonly categoryItems = signal<Array<{ category: string; amount: number; percentage: number; color: string }>>([]);
   readonly recentItems = signal<any[]>([]);
 
   readonly barChartType = PoChartType.Column;
-  readonly donutChartType = PoChartType.Donut;
+
+  private readonly categoryColors = [
+    '#2563eb',
+    '#0f766e',
+    '#d97706',
+    '#7c3aed',
+    '#dc2626',
+    '#0891b2',
+    '#65a30d',
+    '#db2777',
+    '#64748b',
+  ];
+  private readonly maxChartCategories = 8;
 
   readonly recentColumns: PoTableColumn[] = [
     { property: 'description', label: 'Descrição' },
@@ -195,6 +227,73 @@ export class DashboardComponent implements OnInit {
     this.loadMetrics();
   }
 
+  private applyCategoryChart(
+    distribution: Array<{ category: string; amount: number; percentage: number }>
+  ): void {
+    const sorted = [...distribution].sort((a, b) => b.amount - a.amount);
+    this.categoryItems.set(
+      sorted.map((item, index) => ({
+        ...item,
+        color: this.categoryColors[index % this.categoryColors.length],
+      }))
+    );
+
+    const useBarChart = sorted.length > this.maxChartCategories;
+    const chartRows = useBarChart
+      ? this.groupCategoryChartRows(sorted)
+      : sorted;
+
+    if (useBarChart) {
+      this.categoryChartType.set(PoChartType.Bar);
+      this.categoryChartCategories.set(chartRows.map((row) => row.category));
+      this.categorySeries.set([
+        {
+          label: 'Valor',
+          data: chartRows.map((row) => row.amount),
+          color: '#2563eb',
+        },
+      ]);
+      this.categoryChartHeight.set(Math.max(300, chartRows.length * 36 + 80));
+      this.categoryChartOptions.set({
+        legend: false,
+        axis: { minRange: 0 },
+      });
+      return;
+    }
+
+    this.categoryChartType.set(PoChartType.Donut);
+    this.categoryChartCategories.set([]);
+    this.categorySeries.set(
+      chartRows.map((row, index) => ({
+        label: `${row.category} (${row.percentage}%)`,
+        data: row.amount,
+        color: this.categoryColors[index % this.categoryColors.length],
+      }))
+    );
+    this.categoryChartHeight.set(300);
+    this.categoryChartOptions.set({ legend: true, legendType: 'scroll' });
+  }
+
+  private groupCategoryChartRows(
+    sorted: Array<{ category: string; amount: number; percentage: number }>
+  ): Array<{ category: string; amount: number; percentage: number }> {
+    const top = sorted.slice(0, this.maxChartCategories);
+    const rest = sorted.slice(this.maxChartCategories);
+    if (rest.length === 0) {
+      return top;
+    }
+    const othersAmount = rest.reduce((sum, item) => sum + item.amount, 0);
+    const othersPercentage = rest.reduce((sum, item) => sum + item.percentage, 0);
+    return [
+      ...top,
+      {
+        category: `Outros (${rest.length})`,
+        amount: othersAmount,
+        percentage: othersPercentage,
+      },
+    ];
+  }
+
   async loadMetrics(): Promise<void> {
     this.loading.set(true);
     this.error.set('');
@@ -210,12 +309,7 @@ export class DashboardComponent implements OnInit {
         { label: 'Receitas', data: (data.monthlyData || []).map((d) => d.income) },
         { label: 'Despesas', data: (data.monthlyData || []).map((d) => d.expense) },
       ]);
-      this.categorySeries.set(
-        (data.categoryDistribution || []).map((c) => ({
-          label: `${c.category} (${c.percentage}%)`,
-          data: c.amount,
-        }))
-      );
+      this.applyCategoryChart(data.categoryDistribution || []);
       this.recentItems.set(
         (data.recentTransactions || []).map((tx) => ({
           ...tx,

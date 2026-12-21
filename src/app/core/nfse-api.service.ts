@@ -45,7 +45,6 @@ export interface NfseEmitirPayload {
     dCompet: string;
     serie?: string;
     nDPS?: string;
-    cLocEmi?: string;
     prest: { CNPJ?: string; CPF?: string };
     toma: { CNPJ?: string; CPF?: string; xNome: string };
     serv: {

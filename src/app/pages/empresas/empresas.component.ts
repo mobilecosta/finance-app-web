@@ -171,6 +171,18 @@ function createEmptyEmpresa(): Empresa {
               </div>
             </div>
 
+            <div class="po-row">
+              <div class="po-md-3">
+                <po-select
+                  name="formProvedor"
+                  p-label="Provedor NFS-e"
+                  [p-options]="provedorOptions"
+                  [ngModel]="formProvedor"
+                  (p-change)="formProvedor = $event"
+                ></po-select>
+              </div>
+            </div>
+
             <div class="fp-mt-2 fp-actions-row">
               <po-button [p-label]="editMode() ? 'Salvar Alterações' : 'Cadastrar'" p-kind="primary" (p-click)="saveEmpresa()"></po-button>
               <po-button p-label="Limpar" (p-click)="openNew()"></po-button>
@@ -306,7 +318,9 @@ export class EmpresasComponent implements OnInit {
   filterCnpj = '';
   form: Empresa = createEmptyEmpresa();
   formAmbiente: 'homologacao' | 'producao' = 'homologacao';
+  formProvedor: 'nacional' | 'padrao' = 'nacional';
   private companyEnvironments: Record<string, 'homologacao' | 'producao'> = {};
+  private companyProviders: Record<string, 'nacional' | 'padrao'> = {};
   configCnpj = '';
   config: EmpresaConfigNfse = {
     regTrib: { opSimpNac: 1, regApTribSN: 0, regEspTrib: 0 },
@@ -320,10 +334,16 @@ export class EmpresasComponent implements OnInit {
     { label: 'Produção', value: 'producao' },
   ];
 
+  readonly provedorOptions: PoSelectOption[] = [
+    { label: 'Nacional', value: 'nacional' },
+    { label: 'Padrão', value: 'padrao' },
+  ];
+
   readonly columns: PoTableColumn[] = [
     { property: 'nome_razao_social', label: 'Razão Social' },
     { property: 'cpf_cnpj', label: 'CPF/CNPJ' },
     { property: 'ambienteLabel', label: 'Ambiente ACBr' },
+    { property: 'provedorLabel', label: 'Provedor NFS-e' },
     { property: 'email', label: 'Email' },
     { property: 'localidade', label: 'Cidade/UF' },
   ];
@@ -344,17 +364,21 @@ export class EmpresasComponent implements OnInit {
     try {
       const [res, envRes] = await Promise.all([
         this.api.listarEmpresas(this.filterCnpj ? { cpf_cnpj: this.filterCnpj } : undefined),
-        this.financeApi.getCompanyAcbrEnvironments().catch(() => ({ environments: {} })),
+        this.financeApi.getCompanyAcbrEnvironments().catch(() => ({ environments: {}, providers: {} })),
       ]);
       this.companyEnvironments = envRes.environments || {};
+      this.companyProviders = envRes.providers || {};
       this.items.set(
         (res.data || []).map((e) => {
           const digits = (e.cpf_cnpj || '').replace(/\D/g, '');
           const env = this.companyEnvironments[digits] || 'homologacao';
+          const provedor = this.companyProviders[digits] || 'nacional';
           return {
             ...e,
             ambiente: env,
             ambienteLabel: env === 'producao' ? 'Produção' : 'Homologação',
+            provedor,
+            provedorLabel: provedor === 'padrao' ? 'Padrão' : 'Nacional',
             localidade: `${e.endereco?.cidade || ''}/${e.endereco?.uf || ''}`,
             _raw: e,
           };
@@ -370,6 +394,7 @@ export class EmpresasComponent implements OnInit {
   openNew(): void {
     this.form = createEmptyEmpresa();
     this.formAmbiente = 'homologacao';
+    this.formProvedor = 'nacional';
     this.editMode.set(false);
     this.activeTab.set('cadastrar');
   }
@@ -378,6 +403,7 @@ export class EmpresasComponent implements OnInit {
     this.form = JSON.parse(JSON.stringify(emp));
     const digits = (emp.cpf_cnpj || '').replace(/\D/g, '');
     this.formAmbiente = this.companyEnvironments[digits] || 'homologacao';
+    this.formProvedor = this.companyProviders[digits] || 'nacional';
     this.editMode.set(true);
     this.activeTab.set('cadastrar');
   }
@@ -428,7 +454,7 @@ export class EmpresasComponent implements OnInit {
         await this.api.cadastrarEmpresa(this.form);
         this.notification.success('Empresa cadastrada com sucesso!');
       }
-      await this.financeApi.saveCompanyAcbrEnvironment(this.form.cpf_cnpj, this.formAmbiente);
+      await this.financeApi.saveCompanyAcbrEnvironment(this.form.cpf_cnpj, this.formAmbiente, this.formProvedor);
       this.openNew();
       this.activeTab.set('lista');
       this.loadEmpresas();
