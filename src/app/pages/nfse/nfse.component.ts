@@ -210,8 +210,16 @@ import { Client, FinanceApiService } from '../../core/finance-api.service';
           <po-button p-label="Fechar" (p-click)="emitModal.close()"></po-button>
         </div>
 
+        <div class="fp-mt-2">
+          <strong>JSON montado para transmissão</strong>
+          <pre class="fp-pre fp-mt-1">{{ emitPayloadPreview | json }}</pre>
+        </div>
+
         @if (emitResult()) {
-          <pre class="fp-pre fp-mt-2">{{ emitResult() | json }}</pre>
+          <div class="fp-mt-2">
+            <strong>Retorno da Transmissão</strong>
+            <pre class="fp-pre fp-mt-1">{{ emitResult() | json }}</pre>
+          </div>
         }
       </po-modal>
 
@@ -724,61 +732,75 @@ export class NfseComponent implements OnInit {
     }
   }
 
-  async emitir(): Promise<void> {
+  get emitPayloadPreview() {
+    return this.buildEmitPayload('NFSE-PREVIEW');
+  }
+
+  private buildEmitPayload(referencia?: string) {
     const prestDoc = String(this.emitCnpjPrest || '').replace(/\D/g, '');
     const tomDoc = String(this.emitCnpjTom || '').replace(/\D/g, '');
     const locPrest = String(this.emitLocPrest || '').trim();
     const cTribNac = String(this.emitCTribNac || '').trim();
     const cNBS = String(this.emitCNBS || '').trim();
+    const vServ = Number(this.emitValor || 0);
+    const pAliq = Number(this.emitAliq || 0);
+    const vISSQN = Number(((vServ * pAliq) / 100).toFixed(2));
+    const emissionDate = new Date(Date.now() - 5 * 60 * 1000);
+    const { dhEmi, dCompet } = this.formatBrazilDpsDates(emissionDate);
+    const ambiente = this.getAmbienteForCompany(prestDoc);
+
+    return {
+      provedor: this.emitProvedor,
+      ambiente,
+      referencia: referencia || `NFSE-${Date.now()}`,
+      infDPS: {
+        tpAmb: (ambiente === 'producao' ? 1 : 2) as 1 | 2,
+        dhEmi,
+        dCompet,
+        prest: prestDoc.length === 11 ? { CPF: prestDoc } : { CNPJ: prestDoc },
+        toma: {
+          ...(tomDoc.length === 11 ? { CPF: tomDoc } : { CNPJ: tomDoc }),
+          xNome: this.emitNomeTom.trim(),
+        },
+        serv: {
+          locPrest: { cLocPrestacao: locPrest },
+          cServ: {
+            cTribNac,
+            ...(cNBS ? { cNBS } : {}),
+            xDescServ: this.emitDescServ.trim(),
+          },
+        },
+        valores: {
+          vServPrest: { vServ },
+          trib: {
+            tribMun: {
+              tribISSQN: 1,
+              pAliq,
+              vISSQN,
+            },
+            totTrib: {
+              indTotTrib: 0,
+            },
+          },
+        },
+      },
+    };
+  }
+
+  async emitir(): Promise<void> {
+    const prestDoc = String(this.emitCnpjPrest || '').replace(/\D/g, '');
+    const tomDoc = String(this.emitCnpjTom || '').replace(/\D/g, '');
+    const locPrest = String(this.emitLocPrest || '').trim();
+    const cTribNac = String(this.emitCTribNac || '').trim();
     if (!prestDoc || !tomDoc || !this.emitNomeTom.trim() || !locPrest || !cTribNac || !this.emitDescServ.trim() || !this.emitValor) {
       this.notification.warning('Preencha todos os campos obrigatórios para emissão da NFS-e.');
       return;
     }
     this.loading.set(true);
     this.emitResult.set(null);
-    const vServ = Number(this.emitValor);
-    const pAliq = Number(this.emitAliq || 0);
-    const vISSQN = Number(((vServ * pAliq) / 100).toFixed(2));
-    const emissionDate = new Date(Date.now() - 5 * 60 * 1000);
-    const { dhEmi, dCompet } = this.formatBrazilDpsDates(emissionDate);
-    const ambiente = this.getAmbienteForCompany(prestDoc);
+    const payload = this.buildEmitPayload();
     try {
-      const res = await this.api.emitirNfse({
-        provedor: this.emitProvedor,
-        ambiente,
-        referencia: `NFSE-${Date.now()}`,
-        infDPS: {
-          tpAmb: ambiente === 'producao' ? 1 : 2,
-          dhEmi,
-          dCompet,
-          prest: prestDoc.length === 11 ? { CPF: prestDoc } : { CNPJ: prestDoc },
-          toma: {
-            ...(tomDoc.length === 11 ? { CPF: tomDoc } : { CNPJ: tomDoc }),
-            xNome: this.emitNomeTom.trim(),
-          },
-          serv: {
-            locPrest: { cLocPrestacao: locPrest },
-            cServ: {
-              cTribNac,
-              ...(cNBS ? { cNBS } : {}),
-              xDescServ: this.emitDescServ.trim(),
-            },
-          },
-          valores: {
-            vServPrest: { vServ },
-            trib: {
-              tribMun: {
-                tribISSQN: 1,
-                pAliq,
-                vISSQN,
-              },
-              totTrib: {
-                indTotTrib: 0,
-              },
-            },
-          },
-        },
-      });
+      const res = await this.api.emitirNfse(payload);
       this.emitResult.set(res);
       this.notification.success(`NFS-e enviada! Nº ${res.numero || res.id} (${res.status})`);
     } catch (err: any) {
