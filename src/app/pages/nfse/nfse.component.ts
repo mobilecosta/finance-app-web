@@ -15,7 +15,6 @@ import {
   PoModalModule,
   PoNotificationService,
   PoPageModule,
-  PoSelectOption,
   PoTableAction,
   PoTableColumn,
   PoTableModule,
@@ -119,15 +118,6 @@ import { Client, FinanceApiService } from '../../core/finance-api.service';
 
       <po-modal #emitModal p-title="Emitir NFS-e (DPS — Padrão Nacional)" p-size="xl">
         <div class="po-row">
-          <div class="po-md-2">
-            <po-select name="emitProvedor" p-label="Provedor" [p-options]="provedorOptions" [ngModel]="emitProvedor" (p-change)="onProvedorChange($event)"></po-select>
-          </div>
-          <div class="po-md-2">
-            <po-input name="emitSerie" p-label="Série DPS" p-placeholder="Ex: 001" [(ngModel)]="emitSerie"></po-input>
-          </div>
-          <div class="po-md-2">
-            <po-input name="emitNDps" p-label="Número DPS" p-placeholder="Ex: 1" [(ngModel)]="emitNDps"></po-input>
-          </div>
           <div class="po-md-6">
             <po-combo
               name="emitPrest"
@@ -138,6 +128,21 @@ import { Client, FinanceApiService } from '../../core/finance-api.service';
               [ngModel]="emitCnpjPrest"
               (p-change)="onPrestadorComboChange($event)"
             ></po-combo>
+          </div>
+          <div class="po-md-3">
+            <po-input name="emitProvedorView" p-label="Provedor" [p-disabled]="true" [ngModel]="emitProvedorLabel"></po-input>
+          </div>
+          <div class="po-md-3">
+            <po-input name="emitAmbienteView" p-label="Ambiente ACBr" [p-disabled]="true" [ngModel]="emitAmbienteLabel"></po-input>
+          </div>
+        </div>
+
+        <div class="po-row">
+          <div class="po-md-2">
+            <po-input name="emitSerie" p-label="Série DPS" p-placeholder="Ex: 001" [(ngModel)]="emitSerie"></po-input>
+          </div>
+          <div class="po-md-2">
+            <po-input name="emitNDps" p-label="Número DPS" p-placeholder="Ex: 1" [(ngModel)]="emitNDps"></po-input>
           </div>
         </div>
 
@@ -294,6 +299,7 @@ export class NfseComponent implements OnInit {
 
   private empresas: Empresa[] = [];
   private companyEnvironments: Record<string, 'homologacao' | 'producao'> = {};
+  private companyProviders: Record<string, 'nacional' | 'padrao'> = {};
 
   emitProvedor: 'nacional' | 'padrao' = 'nacional';
   emitSerie = '';
@@ -309,11 +315,6 @@ export class NfseComponent implements OnInit {
   emitAliq = 2;
   emitDescServ = '';
   emitValor = 0;
-
-  readonly provedorOptions: PoSelectOption[] = [
-    { label: 'Nacional', value: 'nacional' },
-    { label: 'Padrão', value: 'padrao' },
-  ];
 
   readonly prestadorColumns: PoLookupColumn[] = [
     { property: 'cpf_cnpj', label: 'CPF/CNPJ' },
@@ -564,10 +565,11 @@ export class NfseComponent implements OnInit {
     try {
       const [res, envRes] = await Promise.all([
         this.api.listarEmpresas({ top: 100 }),
-        this.financeApi.getCompanyAcbrEnvironments().catch(() => ({ environments: {} })),
+        this.financeApi.getCompanyAcbrEnvironments().catch(() => ({ environments: {}, providers: {} })),
       ]);
       this.empresas = res.data || [];
       this.companyEnvironments = envRes.environments || {};
+      this.companyProviders = envRes.providers || {};
       this.empresaOptions.set(
         this.empresas.map((e) => {
           const env = this.getAmbienteForCompany(e.cpf_cnpj);
@@ -632,6 +634,19 @@ export class NfseComponent implements OnInit {
     return this.companyEnvironments[digits] === 'producao' ? 'producao' : 'homologacao';
   }
 
+  private getProvedorForCompany(cpfCnpj?: string): 'nacional' | 'padrao' {
+    const digits = String(cpfCnpj || '').replace(/\D/g, '');
+    return this.companyProviders[digits] === 'padrao' ? 'padrao' : 'nacional';
+  }
+
+  get emitProvedorLabel(): string {
+    return this.emitProvedor === 'padrao' ? 'Padrão' : 'Nacional';
+  }
+
+  get emitAmbienteLabel(): string {
+    return this.getAmbienteForCompany(this.emitCnpjPrest) === 'producao' ? 'Produção' : 'Homologação';
+  }
+
   private formatBrazilDpsDates(date: Date): { dhEmi: string; dCompet: string } {
     const brt = new Date(date.getTime() - 3 * 60 * 60 * 1000);
     const yyyy = brt.getUTCFullYear();
@@ -663,6 +678,7 @@ export class NfseComponent implements OnInit {
     if (empresa?.endereco?.codigo_municipio) {
       this.emitLocPrest = empresa.endereco.codigo_municipio;
     }
+    this.onProvedorChange(this.getProvedorForCompany(this.emitCnpjPrest));
   }
 
   openEmitModal(): void {
