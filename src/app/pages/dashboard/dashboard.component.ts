@@ -225,7 +225,7 @@ export class DashboardComponent implements OnInit {
         }))
       );
     } catch (err: any) {
-      this.error.set(err?.error?.message || 'Erro ao carregar métricas');
+      this.error.set(err?.error?.message || err?.error?.error || 'Erro ao carregar métricas');
     } finally {
       this.loading.set(false);
     }

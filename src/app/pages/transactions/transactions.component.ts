@@ -257,7 +257,7 @@ export class TransactionsComponent implements OnInit {
         }))
       );
     } catch (err: any) {
-      this.notification.error(err?.error?.message || 'Erro ao carregar transações');
+      this.notification.error(err?.error?.message || err?.error?.error || 'Erro ao carregar transações');
     } finally {
       this.loading.set(false);
     }
