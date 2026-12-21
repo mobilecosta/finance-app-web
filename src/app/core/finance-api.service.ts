@@ -301,11 +301,12 @@ export class FinanceApiService {
     );
   }
 
-  lookupCTribNac(params?: PaginationParams): Promise<PaginatedResponse<CTribNacItem>> {
+  lookupCTribNac(params?: PaginationParams & { provedor?: 'nacional' | 'padrao' }): Promise<PaginatedResponse<CTribNacItem>> {
     let httpParams = new HttpParams();
     if (params?.page) httpParams = httpParams.set('page', String(params.page));
     if (params?.pageSize) httpParams = httpParams.set('pageSize', String(params.pageSize));
     if (params?.search) httpParams = httpParams.set('search', params.search);
+    if (params?.provedor) httpParams = httpParams.set('provedor', params.provedor);
     return firstValueFrom(
       this.http.get<PaginatedResponse<CTribNacItem>>(`${this.baseUrl}/finance/lookups/ctribnac`, { params: httpParams })
     );

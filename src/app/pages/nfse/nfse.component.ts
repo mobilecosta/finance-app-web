@@ -120,7 +120,7 @@ import { Client, FinanceApiService } from '../../core/finance-api.service';
       <po-modal #emitModal p-title="Emitir NFS-e (DPS — Padrão Nacional)" p-size="xl">
         <div class="po-row">
           <div class="po-md-2">
-            <po-select name="emitProvedor" p-label="Provedor" [p-options]="provedorOptions" [ngModel]="emitProvedor" (p-change)="emitProvedor = $event"></po-select>
+            <po-select name="emitProvedor" p-label="Provedor" [p-options]="provedorOptions" [ngModel]="emitProvedor" (p-change)="onProvedorChange($event)"></po-select>
           </div>
           <div class="po-md-2">
             <po-input name="emitSerie" p-label="Série DPS" p-placeholder="Ex: 001" [(ngModel)]="emitSerie"></po-input>
@@ -445,6 +445,7 @@ export class NfseComponent implements OnInit {
           search: params.filter || '',
           page: params.page || 1,
           pageSize: params.pageSize || 20,
+          provedor: this.emitProvedor,
         })
       ).pipe(
         map((res) => ({
@@ -457,7 +458,14 @@ export class NfseComponent implements OnInit {
       ),
     getObjectByValue: (value: string | Array<any>) => {
       const code = Array.isArray(value) ? String(value[0] || '') : String(value || '');
-      return from(this.financeApi.lookupCTribNac({ search: code, page: 1, pageSize: 10 })).pipe(
+      return from(
+        this.financeApi.lookupCTribNac({
+          search: code,
+          page: 1,
+          pageSize: 10,
+          provedor: this.emitProvedor,
+        })
+      ).pipe(
         map((res) => {
           const found = res.items.find((i) => i.codigo === code) || res.items[0];
           if (found) {
@@ -637,6 +645,16 @@ export class NfseComponent implements OnInit {
       dhEmi: `${dCompet}T${hh}:${mi}:${ss}-03:00`,
       dCompet,
     };
+  }
+
+  onProvedorChange(provedor: 'nacional' | 'padrao'): void {
+    this.emitProvedor = provedor === 'padrao' ? 'padrao' : 'nacional';
+    const digits = String(this.emitCTribNac || '').replace(/\D/g, '');
+    if (this.emitProvedor === 'padrao' && digits.length >= 4) {
+      this.emitCTribNac = `${digits.slice(0, 2)}.${digits.slice(2, 4)}`;
+    } else if (this.emitProvedor === 'nacional' && digits.length === 4) {
+      this.emitCTribNac = `${digits}01`;
+    }
   }
 
   onPrestadorComboChange(cpfCnpj: string): void {
