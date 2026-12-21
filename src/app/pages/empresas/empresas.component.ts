@@ -23,6 +23,7 @@ import {
   NfseApiService,
   extractHttpError,
 } from '../../core/nfse-api.service';
+import { FinanceApiService } from '../../core/finance-api.service';
 
 function createEmptyEmpresa(): Empresa {
   return {
@@ -150,14 +151,23 @@ function createEmptyEmpresa(): Empresa {
             </div>
 
             <div class="po-row">
-              <div class="po-md-5">
+              <div class="po-md-4">
                 <po-input name="cidade" p-label="Cidade" [(ngModel)]="form.endereco.cidade"></po-input>
               </div>
               <div class="po-md-2">
                 <po-input name="uf" p-label="UF" [(ngModel)]="form.endereco.uf"></po-input>
               </div>
-              <div class="po-md-5">
+              <div class="po-md-3">
                 <po-input name="codigo_municipio" p-label="Código IBGE Município" [(ngModel)]="form.endereco.codigo_municipio"></po-input>
+              </div>
+              <div class="po-md-3">
+                <po-select
+                  name="formAmbiente"
+                  p-label="Ambiente ACBr"
+                  [p-options]="ambienteOptions"
+                  [ngModel]="formAmbiente"
+                  (p-change)="formAmbiente = $event"
+                ></po-select>
               </div>
             </div>
 
@@ -277,6 +287,7 @@ function createEmptyEmpresa(): Empresa {
 })
 export class EmpresasComponent implements OnInit {
   private readonly api = inject(NfseApiService);
+  private readonly financeApi = inject(FinanceApiService);
   private readonly notification = inject(PoNotificationService);
   private readonly dialog = inject(PoDialogService);
 
@@ -294,6 +305,8 @@ export class EmpresasComponent implements OnInit {
 
   filterCnpj = '';
   form: Empresa = createEmptyEmpresa();
+  formAmbiente: 'homologacao' | 'producao' = 'homologacao';
+  private companyEnvironments: Record<string, 'homologacao' | 'producao'> = {};
   configCnpj = '';
   config: EmpresaConfigNfse = {
     regTrib: { opSimpNac: 1, regApTribSN: 0, regEspTrib: 0 },
@@ -310,6 +323,7 @@ export class EmpresasComponent implements OnInit {
   readonly columns: PoTableColumn[] = [
     { property: 'nome_razao_social', label: 'Razão Social' },
     { property: 'cpf_cnpj', label: 'CPF/CNPJ' },
+    { property: 'ambienteLabel', label: 'Ambiente ACBr' },
     { property: 'email', label: 'Email' },
     { property: 'localidade', label: 'Cidade/UF' },
   ];
@@ -328,13 +342,23 @@ export class EmpresasComponent implements OnInit {
   async loadEmpresas(): Promise<void> {
     this.loading.set(true);
     try {
-      const res = await this.api.listarEmpresas(this.filterCnpj ? { cpf_cnpj: this.filterCnpj } : undefined);
+      const [res, envRes] = await Promise.all([
+        this.api.listarEmpresas(this.filterCnpj ? { cpf_cnpj: this.filterCnpj } : undefined),
+        this.financeApi.getCompanyAcbrEnvironments().catch(() => ({ environments: {} })),
+      ]);
+      this.companyEnvironments = envRes.environments || {};
       this.items.set(
-        (res.data || []).map((e) => ({
-          ...e,
-          localidade: `${e.endereco?.cidade || ''}/${e.endereco?.uf || ''}`,
-          _raw: e,
-        }))
+        (res.data || []).map((e) => {
+          const digits = (e.cpf_cnpj || '').replace(/\D/g, '');
+          const env = this.companyEnvironments[digits] || 'homologacao';
+          return {
+            ...e,
+            ambiente: env,
+            ambienteLabel: env === 'producao' ? 'Produção' : 'Homologação',
+            localidade: `${e.endereco?.cidade || ''}/${e.endereco?.uf || ''}`,
+            _raw: e,
+          };
+        })
       );
     } catch (err) {
       this.notification.error(extractHttpError(err));
@@ -345,12 +369,15 @@ export class EmpresasComponent implements OnInit {
 
   openNew(): void {
     this.form = createEmptyEmpresa();
+    this.formAmbiente = 'homologacao';
     this.editMode.set(false);
     this.activeTab.set('cadastrar');
   }
 
   editEmpresa(emp: Empresa): void {
     this.form = JSON.parse(JSON.stringify(emp));
+    const digits = (emp.cpf_cnpj || '').replace(/\D/g, '');
+    this.formAmbiente = this.companyEnvironments[digits] || 'homologacao';
     this.editMode.set(true);
     this.activeTab.set('cadastrar');
   }
@@ -401,6 +428,7 @@ export class EmpresasComponent implements OnInit {
         await this.api.cadastrarEmpresa(this.form);
         this.notification.success('Empresa cadastrada com sucesso!');
       }
+      await this.financeApi.saveCompanyAcbrEnvironment(this.form.cpf_cnpj, this.formAmbiente);
       this.openNew();
       this.activeTab.set('lista');
       this.loadEmpresas();
@@ -527,6 +555,7 @@ export class EmpresasComponent implements OnInit {
     this.loading.set(true);
     try {
       await this.api.alterarConfigNfse(this.configCnpj, this.config);
+      await this.financeApi.saveCompanyAcbrEnvironment(this.configCnpj, this.config.ambiente);
       this.notification.success('Configuração NFS-e salva!');
     } catch (err) {
       this.notification.error(extractHttpError(err));

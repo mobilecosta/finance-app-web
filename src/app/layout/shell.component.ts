@@ -63,6 +63,15 @@ export class ShellComponent {
   readonly menus: PoMenuItem[] = [
     { label: 'Dashboard', link: '/dashboard', icon: 'an an-chart-bar', shortLabel: 'Dashboard' },
     {
+      label: 'Cadastros',
+      icon: 'an an-address-book',
+      shortLabel: 'Cadastros',
+      subItems: [
+        { label: 'Empresas', link: '/empresas' },
+        { label: 'Clientes', link: '/clientes' },
+      ],
+    },
+    {
       label: 'Financeiro',
       icon: 'an an-currency-circle-dollar',
       shortLabel: 'Financeiro',
@@ -80,15 +89,6 @@ export class ShellComponent {
       subItems: [
         { label: 'Nota de Serviços', link: '/nfse' },
         { label: 'Testes', link: '/testes' },
-      ],
-    },
-    {
-      label: 'Cadastros',
-      icon: 'an an-address-book',
-      shortLabel: 'Cadastros',
-      subItems: [
-        { label: 'Empresas', link: '/empresas' },
-        { label: 'Clientes', link: '/clientes' },
       ],
     },
     {

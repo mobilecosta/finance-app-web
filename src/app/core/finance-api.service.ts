@@ -226,6 +226,39 @@ export class FinanceApiService {
     return firstValueFrom(this.http.get<any>(`${this.baseUrl}/migration/sheet-preview`, { params }));
   }
 
+  getMigrationTabsSetting(): Promise<{ tabsText: string }> {
+    return firstValueFrom(
+      this.http.get<{ tabsText: string }>(`${this.baseUrl}/finance/settings/migration-tabs`)
+    );
+  }
+
+  saveMigrationTabsSetting(tabsText: string): Promise<{ tabsText: string }> {
+    return firstValueFrom(
+      this.http.put<{ tabsText: string }>(`${this.baseUrl}/finance/settings/migration-tabs`, { tabsText })
+    );
+  }
+
+  getCompanyAcbrEnvironments(): Promise<{ environments: Record<string, 'homologacao' | 'producao'> }> {
+    return firstValueFrom(
+      this.http.get<{ environments: Record<string, 'homologacao' | 'producao'> }>(
+        `${this.baseUrl}/finance/settings/company-acbr-environments`
+      )
+    );
+  }
+
+  saveCompanyAcbrEnvironment(
+    cpfCnpj: string,
+    ambiente: 'homologacao' | 'producao'
+  ): Promise<{ cpfCnpj: string; ambiente: 'homologacao' | 'producao'; environments: Record<string, 'homologacao' | 'producao'> }> {
+    return firstValueFrom(
+      this.http.put<{
+        cpfCnpj: string;
+        ambiente: 'homologacao' | 'producao';
+        environments: Record<string, 'homologacao' | 'producao'>;
+      }>(`${this.baseUrl}/finance/settings/company-acbr-environments`, { cpfCnpj, ambiente })
+    );
+  }
+
   // Clients
   listClients(params?: PaginationParams): Promise<PaginatedResponse<Client>> {
     let httpParams = new HttpParams();

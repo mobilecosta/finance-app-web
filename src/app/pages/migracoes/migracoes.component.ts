@@ -71,7 +71,12 @@ const SAMPLE: Record<string, string> = {
             <po-input name="spreadsheetId" p-label="Spreadsheet ID" [(ngModel)]="spreadsheetId"></po-input>
           </div>
           <div class="po-md-4">
-            <po-input name="tabsText" p-label="Abas (separadas por vírgula)" [(ngModel)]="tabsText"></po-input>
+            <po-input
+              name="tabsText"
+              p-label="Abas (separadas por vírgula)"
+              [(ngModel)]="tabsText"
+              (p-change)="onTabsTextChange($event)"
+            ></po-input>
           </div>
           <div class="po-md-3">
             <po-select
@@ -189,6 +194,7 @@ export class MigracoesComponent implements OnInit {
 
   private accounts: Account[] = [];
   private categories: Category[] = [];
+  private lastSavedTabsText = '';
 
   spreadsheetId = DEFAULT_SPREADSHEET_ID;
   tabsText = DEFAULT_TABS.join(', ');
@@ -214,6 +220,36 @@ export class MigracoesComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadTargets();
+    this.loadSavedTabsText();
+  }
+
+  private async loadSavedTabsText(): Promise<void> {
+    try {
+      const res = await this.api.getMigrationTabsSetting();
+      const saved = (res?.tabsText || '').trim();
+      if (saved) {
+        this.tabsText = saved;
+        this.lastSavedTabsText = saved;
+      } else {
+        this.lastSavedTabsText = this.tabsText.trim();
+      }
+    } catch {
+      this.lastSavedTabsText = this.tabsText.trim();
+    }
+  }
+
+  async onTabsTextChange(value: string): Promise<void> {
+    const trimmed = String(value ?? this.tabsText ?? '').trim();
+    if (!trimmed || trimmed === this.lastSavedTabsText) {
+      return;
+    }
+    try {
+      await this.api.saveMigrationTabsSetting(trimmed);
+      this.lastSavedTabsText = trimmed;
+      this.notification.success('Abas da migração salvas nas configurações.');
+    } catch {
+      this.notification.warning('Não foi possível salvar as abas no servidor.');
+    }
   }
 
   private async loadTargets(): Promise<void> {
@@ -281,6 +317,7 @@ export class MigracoesComponent implements OnInit {
       this.notification.warning('Informe ao menos uma aba (ex.: 01-2026).');
       return;
     }
+    void this.onTabsTextChange(this.tabsText);
     if (this.mode === 'api' && !this.apiKey.trim()) {
       this.notification.warning('Informe a Google Sheets API Key ou use o modo Backend.');
       return;
