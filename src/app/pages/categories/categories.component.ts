@@ -1,6 +1,7 @@
 import { Component, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
+  PoButtonModule,
   PoDialogService,
   PoFieldModule,
   PoLoadingModule,
@@ -20,7 +21,7 @@ import { Category, FinanceApiService } from '../../core/finance-api.service';
 @Component({
   selector: 'app-categories',
   standalone: true,
-  imports: [FormsModule, PoPageModule, PoTableModule, PoModalModule, PoFieldModule, PoLoadingModule],
+  imports: [FormsModule, PoPageModule, PoTableModule, PoModalModule, PoFieldModule, PoButtonModule, PoLoadingModule],
   template: `
     <po-page-default
       p-title="Categorias"
@@ -38,6 +39,24 @@ import { Category, FinanceApiService } from '../../core/finance-api.service';
         [p-striped]="true"
         [p-sort]="true"
       ></po-table>
+
+      <div class="fp-mt-2 fp-flex-between">
+        <span class="po-font-text-small">
+          Página {{ page() }} de {{ totalPages() }}@if (total() > 0) { — {{ total() }} registros }
+        </span>
+        <div class="fp-actions-row">
+          <po-button
+            p-label="Anterior"
+            [p-disabled]="page() <= 1"
+            (p-click)="changePage(page() - 1)"
+          ></po-button>
+          <po-button
+            p-label="Próximo"
+            [p-disabled]="!hasNext()"
+            (p-click)="changePage(page() + 1)"
+          ></po-button>
+        </div>
+      </div>
 
       <po-modal
         #categoryModal
@@ -81,6 +100,11 @@ export class CategoriesComponent implements OnInit {
   readonly loading = signal(true);
   readonly editingId = signal<number | null>(null);
   readonly items = signal<any[]>([]);
+  readonly page = signal(1);
+  readonly hasNext = signal(false);
+  readonly total = signal(0);
+  readonly totalPages = signal(1);
+  private readonly pageSize = 20;
 
   form = { name: '', type: 'expense' as 'income' | 'expense' | 'both', color: '#3b82f6', icon: 'tag.fill' };
 
@@ -121,10 +145,25 @@ export class CategoriesComponent implements OnInit {
     this.loadCategories();
   }
 
+  changePage(newPage: number): void {
+    this.page.set(Math.max(1, newPage));
+    this.loadCategories();
+  }
+
   async loadCategories(): Promise<void> {
     this.loading.set(true);
     try {
-      const res = await this.api.listCategories();
+      const res = await this.api.listCategories({ page: this.page(), pageSize: this.pageSize });
+      this.hasNext.set(!!res.hasNext);
+      const total = typeof res.total === 'number' ? res.total : (res.items || []).length;
+      this.total.set(total);
+      this.totalPages.set(
+        typeof res.totalPages === 'number'
+          ? Math.max(1, res.totalPages)
+          : res.hasNext
+            ? this.page() + 1
+            : Math.max(1, this.page())
+      );
       const typeMap: Record<string, string> = { income: 'Receita', expense: 'Despesa', both: 'Ambos' };
       this.items.set(
         (res.items || []).map((c) => ({
