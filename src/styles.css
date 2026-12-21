@@ -66,3 +66,36 @@ html, body {
   max-height: 360px;
   font-size: 0.8rem;
 }
+
+.fp-category-list {
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+}
+
+.fp-category-row {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) 3.5rem auto;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.3rem 0;
+  font-size: 0.85rem;
+}
+
+.fp-category-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fp-category-pct {
+  text-align: right;
+  color: #64748b;
+}
+
+.fp-category-amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
