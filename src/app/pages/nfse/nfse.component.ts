@@ -119,10 +119,16 @@ import { Client, FinanceApiService } from '../../core/finance-api.service';
 
       <po-modal #emitModal p-title="Emitir NFS-e (DPS — Padrão Nacional)" p-size="xl">
         <div class="po-row">
-          <div class="po-md-3">
+          <div class="po-md-2">
             <po-select name="emitProvedor" p-label="Provedor" [p-options]="provedorOptions" [ngModel]="emitProvedor" (p-change)="emitProvedor = $event"></po-select>
           </div>
-          <div class="po-md-5">
+          <div class="po-md-2">
+            <po-input name="emitSerie" p-label="Série DPS" p-placeholder="Ex: 001" [(ngModel)]="emitSerie"></po-input>
+          </div>
+          <div class="po-md-2">
+            <po-input name="emitNDps" p-label="Número DPS" p-placeholder="Ex: 1" [(ngModel)]="emitNDps"></po-input>
+          </div>
+          <div class="po-md-6">
             <po-combo
               name="emitPrest"
               p-label="Prestador (Empresa)"
@@ -133,7 +139,10 @@ import { Client, FinanceApiService } from '../../core/finance-api.service';
               (p-change)="onPrestadorComboChange($event)"
             ></po-combo>
           </div>
-          <div class="po-md-4">
+        </div>
+
+        <div class="po-row">
+          <div class="po-md-12">
             <po-lookup
               name="emitTom"
               p-label="Tomador (Cliente)"
@@ -287,6 +296,8 @@ export class NfseComponent implements OnInit {
   private companyEnvironments: Record<string, 'homologacao' | 'producao'> = {};
 
   emitProvedor: 'nacional' | 'padrao' = 'nacional';
+  emitSerie = '';
+  emitNDps = '';
   listCnpj = '';
   consultId = '';
   emitCnpjPrest = '';
@@ -749,6 +760,9 @@ export class NfseComponent implements OnInit {
     const { dhEmi, dCompet } = this.formatBrazilDpsDates(emissionDate);
     const ambiente = this.getAmbienteForCompany(prestDoc);
 
+    const serie = String(this.emitSerie || '').trim();
+    const nDPS = String(this.emitNDps || '').trim();
+
     return {
       provedor: this.emitProvedor,
       ambiente,
@@ -757,6 +771,8 @@ export class NfseComponent implements OnInit {
         tpAmb: (ambiente === 'producao' ? 1 : 2) as 1 | 2,
         dhEmi,
         dCompet,
+        ...(serie ? { serie } : {}),
+        ...(nDPS ? { nDPS } : {}),
         prest: prestDoc.length === 11 ? { CPF: prestDoc } : { CNPJ: prestDoc },
         toma: {
           ...(tomDoc.length === 11 ? { CPF: tomDoc } : { CNPJ: tomDoc }),
