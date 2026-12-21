@@ -769,8 +769,6 @@ export class NfseComponent implements OnInit {
     const prestDoc = String(this.emitCnpjPrest || '').replace(/\D/g, '');
     const tomDoc = String(this.emitCnpjTom || '').replace(/\D/g, '');
     const locPrest = String(this.emitLocPrest || '').replace(/\D/g, '');
-    const empresa = this.empresas.find((e) => (e.cpf_cnpj || '').replace(/\D/g, '') === prestDoc);
-    const cLocEmi = String(empresa?.endereco?.codigo_municipio || locPrest).replace(/\D/g, '');
     const rawCTribNac = String(this.emitCTribNac || '').trim();
     const cTribNacDigits = rawCTribNac.replace(/\D/g, '');
     const cTribNac =
@@ -798,7 +796,6 @@ export class NfseComponent implements OnInit {
         dCompet,
         ...(serie ? { serie } : {}),
         ...(nDPS ? { nDPS } : {}),
-        ...(cLocEmi ? { cLocEmi } : {}),
         prest: prestDoc.length === 11 ? { CPF: prestDoc } : { CNPJ: prestDoc },
         toma: {
           ...(tomDoc.length === 11 ? { CPF: tomDoc } : { CNPJ: tomDoc }),
