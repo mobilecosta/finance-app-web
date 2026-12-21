@@ -62,21 +62,28 @@ export class ShellComponent {
 
   readonly menus: PoMenuItem[] = [
     { label: 'Dashboard', link: '/dashboard', icon: 'an an-chart-bar', shortLabel: 'Dashboard' },
-    { label: 'Transações', link: '/transactions', icon: 'an an-trend-up', shortLabel: 'Transações' },
-    { label: 'Contas', link: '/accounts', icon: 'an an-credit-card', shortLabel: 'Contas' },
-    { label: 'Categorias', link: '/categories', icon: 'an an-tag', shortLabel: 'Categorias' },
-    { label: 'Empresas', link: '/empresas', icon: 'an an-buildings', shortLabel: 'Empresas' },
-    { label: 'Clientes', link: '/clientes', icon: 'an an-users', shortLabel: 'Clientes' },
-    { label: 'NFS-e', link: '/nfse', icon: 'an an-file-text', shortLabel: 'NFS-e' },
     {
-      label: 'Migrações',
-      icon: 'an an-arrows-left-right',
-      shortLabel: 'Migrações',
+      label: 'Financeiro',
+      icon: 'an an-currency-circle-dollar',
+      shortLabel: 'Financeiro',
       subItems: [
-        { label: 'Financeiro', link: '/migracoes/financeiro' },
+        { label: 'Contas', link: '/accounts' },
+        { label: 'Categorias', link: '/categories' },
+        { label: 'Transações', link: '/transactions' },
+        { label: 'Migrações', link: '/migracoes/financeiro' },
       ],
     },
-    { label: 'Testes', link: '/testes', icon: 'an an-flask', shortLabel: 'Testes' },
+    {
+      label: 'Faturamento',
+      icon: 'an an-file-text',
+      shortLabel: 'Faturamento',
+      subItems: [
+        { label: 'Nota de Serviços', link: '/nfse' },
+        { label: 'Testes', link: '/testes' },
+      ],
+    },
+    { label: 'Empresas', link: '/empresas', icon: 'an an-buildings', shortLabel: 'Empresas' },
+    { label: 'Clientes', link: '/clientes', icon: 'an an-users', shortLabel: 'Clientes' },
     {
       label: 'Configurações',
       icon: 'an an-gear',
