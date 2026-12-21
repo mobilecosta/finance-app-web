@@ -52,12 +52,6 @@ import { Client, FinanceApiService } from '../../core/finance-api.service';
         <po-loading-overlay p-text="Consultando ACBr API..."></po-loading-overlay>
       }
 
-      <div class="po-row fp-mb-2">
-        <div class="po-md-4">
-          <po-select name="ambiente" p-label="Ambiente ACBr" [p-options]="ambienteOptions" [ngModel]="ambiente" (p-change)="ambiente = $event"></po-select>
-        </div>
-      </div>
-
       <po-tabs>
         <po-tab p-label="Listar" [p-active]="true">
           <div class="po-row fp-mb-2" style="align-items:flex-end;">
@@ -237,8 +231,8 @@ export class NfseComponent implements OnInit {
   readonly empresaOptions = signal<PoComboOption[]>([]);
 
   private empresas: Empresa[] = [];
+  private companyEnvironments: Record<string, 'homologacao' | 'producao'> = {};
 
-  ambiente: 'homologacao' | 'producao' = 'homologacao';
   emitProvedor: 'nacional' | 'padrao' = 'nacional';
   listCnpj = '';
   consultId = '';
@@ -251,11 +245,6 @@ export class NfseComponent implements OnInit {
   emitAliq = 2;
   emitDescServ = '';
   emitValor = 0;
-
-  readonly ambienteOptions: PoSelectOption[] = [
-    { label: 'Homologação', value: 'homologacao' },
-    { label: 'Produção', value: 'producao' },
-  ];
 
   readonly provedorOptions: PoSelectOption[] = [
     { label: 'Nacional', value: 'nacional' },
@@ -481,13 +470,21 @@ export class NfseComponent implements OnInit {
 
   private async loadEmpresas(): Promise<void> {
     try {
-      const res = await this.api.listarEmpresas({ top: 100 });
+      const [res, envRes] = await Promise.all([
+        this.api.listarEmpresas({ top: 100 }),
+        this.financeApi.getCompanyAcbrEnvironments().catch(() => ({ environments: {} })),
+      ]);
       this.empresas = res.data || [];
+      this.companyEnvironments = envRes.environments || {};
       this.empresaOptions.set(
-        this.empresas.map((e) => ({
-          label: `${e.cpf_cnpj} - ${e.nome_razao_social}`,
-          value: e.cpf_cnpj,
-        }))
+        this.empresas.map((e) => {
+          const env = this.getAmbienteForCompany(e.cpf_cnpj);
+          const envLabel = env === 'producao' ? 'Produção' : 'Homologação';
+          return {
+            label: `${e.cpf_cnpj} - ${e.nome_razao_social} (${envLabel})`,
+            value: e.cpf_cnpj,
+          };
+        })
       );
       if (!this.listCnpj && this.empresas[0]) {
         this.listCnpj = this.empresas[0].cpf_cnpj;
@@ -498,6 +495,11 @@ export class NfseComponent implements OnInit {
     } catch {
       // credenciais podem não estar configuradas ainda
     }
+  }
+
+  private getAmbienteForCompany(cpfCnpj?: string): 'homologacao' | 'producao' {
+    const digits = String(cpfCnpj || '').replace(/\D/g, '');
+    return this.companyEnvironments[digits] === 'producao' ? 'producao' : 'homologacao';
   }
 
   onPrestadorComboChange(cpfCnpj: string): void {
@@ -533,7 +535,8 @@ export class NfseComponent implements OnInit {
     }
     this.loading.set(true);
     try {
-      const res = await this.api.listarNfse(this.listCnpj, this.ambiente, 10, (page - 1) * 10);
+      const ambiente = this.getAmbienteForCompany(this.listCnpj);
+      const res = await this.api.listarNfse(this.listCnpj, ambiente, 10, (page - 1) * 10);
       this.listItems.set(res.data || []);
       this.listTotal.set(res['@count'] || 0);
       this.listPage.set(page);
@@ -547,7 +550,8 @@ export class NfseComponent implements OnInit {
   async verDetalhes(item: NfseListagemItem): Promise<void> {
     this.loading.set(true);
     try {
-      const res = await this.api.consultarNfse(item.id, this.ambiente);
+      const ambiente = this.getAmbienteForCompany(this.listCnpj);
+      const res = await this.api.consultarNfse(item.id, ambiente);
       this.detailTarget.set(res);
       this.detailModal.open();
     } catch (err) {
@@ -564,7 +568,8 @@ export class NfseComponent implements OnInit {
     }
     this.loading.set(true);
     try {
-      this.consultResult.set(await this.api.consultarNfse(this.consultId, this.ambiente));
+      const ambiente = this.getAmbienteForCompany(this.listCnpj);
+      this.consultResult.set(await this.api.consultarNfse(this.consultId, ambiente));
     } catch (err) {
       this.notification.error(extractHttpError(err));
     } finally {
@@ -588,13 +593,14 @@ export class NfseComponent implements OnInit {
     const pAliq = Number(this.emitAliq || 0);
     const vISSQN = Number(((vServ * pAliq) / 100).toFixed(2));
     const emissionDate = new Date(Date.now() - 5 * 60 * 1000);
+    const ambiente = this.getAmbienteForCompany(prestDoc);
     try {
       const res = await this.api.emitirNfse({
         provedor: this.emitProvedor,
-        ambiente: this.ambiente,
+        ambiente,
         referencia: `NFSE-${Date.now()}`,
         infDPS: {
-          tpAmb: this.ambiente === 'producao' ? 1 : 2,
+          tpAmb: ambiente === 'producao' ? 1 : 2,
           dhEmi: emissionDate.toISOString(),
           dCompet: emissionDate.toISOString().split('T')[0],
           prest: prestDoc.length === 11 ? { CPF: prestDoc } : { CNPJ: prestDoc },
@@ -644,7 +650,8 @@ export class NfseComponent implements OnInit {
       confirm: async () => {
         this.loading.set(true);
         try {
-          const res = await this.api.cancelarNfse(item.id, this.ambiente);
+          const ambiente = this.getAmbienteForCompany(this.listCnpj);
+          const res = await this.api.cancelarNfse(item.id, ambiente);
           this.notification.success(`Cancelamento solicitado: ${res.status}`);
           await this.listar(this.listPage());
         } catch (err) {
