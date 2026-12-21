@@ -1,13 +1,14 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   PoButtonModule,
   PoFieldModule,
+  PoLoadingModule,
   PoNotificationService,
   PoPageModule,
   PoWidgetModule,
 } from '@po-ui/ng-components';
-import { NfseApiService } from '../../core/nfse-api.service';
+import { NfseApiService, extractHttpError } from '../../core/nfse-api.service';
 
 @Component({
   selector: 'app-acbr-settings',
@@ -18,12 +19,17 @@ import { NfseApiService } from '../../core/nfse-api.service';
     PoWidgetModule,
     PoFieldModule,
     PoButtonModule,
+    PoLoadingModule,
   ],
   template: `
     <po-page-default
       p-title="Configurações — ACBr"
-      p-subtitle="Gerencie as credenciais de acesso à ACBr API utilizadas em Empresas, Clientes e NFS-e"
+      p-subtitle="Gerencie as credenciais de acesso à ACBr API salvas na tabela de configurações do backend"
     >
+      @if (loading()) {
+        <po-loading-overlay p-text="Processando..."></po-loading-overlay>
+      }
+
       <po-widget p-title="Credenciais ACBr API">
         <div class="po-row">
           <div class="po-md-6">
@@ -56,33 +62,59 @@ export class AcbrSettingsComponent implements OnInit {
   private readonly api = inject(NfseApiService);
   private readonly notification = inject(PoNotificationService);
 
+  readonly loading = signal(false);
   clientId = '';
   clientSecret = '';
 
-  ngOnInit(): void {
-    const saved = this.api.getCredentials();
-    if (saved) {
-      this.clientId = saved.clientId;
-      this.clientSecret = saved.clientSecret;
+  async ngOnInit(): Promise<void> {
+    this.loading.set(true);
+    try {
+      const saved = await this.api.loadCredentialsFromBackend();
+      if (saved) {
+        this.clientId = saved.clientId;
+        this.clientSecret = saved.clientSecret;
+      }
+    } catch {
+      const local = this.api.getCredentials();
+      if (local) {
+        this.clientId = local.clientId;
+        this.clientSecret = local.clientSecret;
+      }
+    } finally {
+      this.loading.set(false);
     }
   }
 
-  saveCreds(): void {
+  async saveCreds(): Promise<void> {
     if (!this.clientId.trim() || !this.clientSecret.trim()) {
       this.notification.warning('Preencha Client ID e Client Secret.');
       return;
     }
-    this.api.saveCredentials({
-      clientId: this.clientId.trim(),
-      clientSecret: this.clientSecret.trim(),
-    });
-    this.notification.success('Credenciais ACBr salvas!');
+    this.loading.set(true);
+    try {
+      await this.api.saveCredentialsToBackend({
+        clientId: this.clientId.trim(),
+        clientSecret: this.clientSecret.trim(),
+      });
+      this.notification.success('Credenciais ACBr salvas no backend!');
+    } catch (err) {
+      this.notification.error(extractHttpError(err));
+    } finally {
+      this.loading.set(false);
+    }
   }
 
-  clearCreds(): void {
-    this.api.clearCredentials();
-    this.clientId = '';
-    this.clientSecret = '';
-    this.notification.information('Credenciais removidas.');
+  async clearCreds(): Promise<void> {
+    this.loading.set(true);
+    try {
+      await this.api.clearCredentialsFromBackend();
+      this.clientId = '';
+      this.clientSecret = '';
+      this.notification.information('Credenciais removidas do backend.');
+    } catch (err) {
+      this.notification.error(extractHttpError(err));
+    } finally {
+      this.loading.set(false);
+    }
   }
 }
