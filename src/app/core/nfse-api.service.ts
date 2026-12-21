@@ -253,7 +253,13 @@ export class NfseApiService {
   // NFS-e
   listarNfse(cpfCnpj: string, ambiente = 'homologacao', top = 10, skip = 0) {
     return this.request<{ '@count'?: number; data: NfseListagemItem[] }>('/nfse', {
-      query: { cpf_cnpj: cpfCnpj, ambiente, $top: String(top), $skip: String(skip) },
+      query: {
+        cpf_cnpj: cpfCnpj,
+        ambiente,
+        $top: String(top),
+        $skip: String(skip),
+        $inlinecount: 'true',
+      },
       environment: ambiente,
     });
   }

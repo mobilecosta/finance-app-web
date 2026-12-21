@@ -79,12 +79,22 @@ import { Client, FinanceApiService } from '../../core/finance-api.service';
             [p-sort]="true"
           ></po-table>
 
-          @if (listTotal() > 0) {
+          @if (listItems().length > 0 || listPage() > 1) {
             <div class="fp-mt-2 fp-flex-between">
-              <span class="po-font-text-small">Página {{ listPage() }} — Total: {{ listTotal() }} registros</span>
+              <span class="po-font-text-small">
+                Página {{ listPage() }} de {{ listTotalPages() }}@if (listTotal() > 0) { — {{ listTotal() }} registros }
+              </span>
               <div class="fp-actions-row">
-                <po-button p-label="Anterior" [p-disabled]="listPage() <= 1" (p-click)="listar(listPage() - 1)"></po-button>
-                <po-button p-label="Próximo" [p-disabled]="listPage() * 10 >= listTotal()" (p-click)="listar(listPage() + 1)"></po-button>
+                <po-button
+                  p-label="Anterior"
+                  [p-disabled]="listPage() <= 1"
+                  (p-click)="listar(listPage() - 1)"
+                ></po-button>
+                <po-button
+                  p-label="Próximo"
+                  [p-disabled]="!listHasNext()"
+                  (p-click)="listar(listPage() + 1)"
+                ></po-button>
               </div>
             </div>
           }
@@ -257,6 +267,9 @@ export class NfseComponent implements OnInit {
   readonly listItems = signal<any[]>([]);
   readonly listPage = signal(1);
   readonly listTotal = signal(0);
+  readonly listTotalPages = signal(1);
+  readonly listHasNext = signal(false);
+  private readonly listPageSize = 10;
   readonly detailTarget = signal<NfseDetalhe | null>(null);
   readonly consultResult = signal<NfseDetalhe | null>(null);
   readonly emitResult = signal<any | null>(null);
@@ -559,6 +572,8 @@ export class NfseComponent implements OnInit {
       this.listItems.set([]);
       this.listTotal.set(0);
       this.listPage.set(1);
+      this.listTotalPages.set(1);
+      this.listHasNext.set(false);
     }
   }
 
@@ -638,10 +653,17 @@ export class NfseComponent implements OnInit {
     }
     this.loading.set(true);
     try {
+      const safePage = Math.max(1, page);
       const ambiente = this.getAmbienteForCompany(this.listCnpj);
-      const res = await this.api.listarNfse(this.listCnpj, ambiente, 10, (page - 1) * 10);
+      const res = await this.api.listarNfse(
+        this.listCnpj,
+        ambiente,
+        this.listPageSize,
+        (safePage - 1) * this.listPageSize
+      );
+      const rawItems = res.data || [];
       this.listItems.set(
-        (res.data || []).map((item) => ({
+        rawItems.map((item) => ({
           ...item,
           numeroDisplay: item.numero || '-',
           dpsDisplay: item.DPS ? `${item.DPS.serie || '-'}/${item.DPS.nDPS || '-'}` : '-',
@@ -653,8 +675,18 @@ export class NfseComponent implements OnInit {
           _raw: item,
         }))
       );
-      this.listTotal.set(res['@count'] || 0);
-      this.listPage.set(page);
+      const count = typeof res['@count'] === 'number' ? res['@count'] : 0;
+      this.listTotal.set(count);
+      this.listPage.set(safePage);
+      if (count > 0) {
+        const totalPages = Math.max(1, Math.ceil(count / this.listPageSize));
+        this.listTotalPages.set(totalPages);
+        this.listHasNext.set(safePage < totalPages);
+      } else {
+        const hasNext = rawItems.length >= this.listPageSize;
+        this.listHasNext.set(hasNext);
+        this.listTotalPages.set(hasNext ? safePage + 1 : safePage);
+      }
     } catch (err) {
       this.notification.error(extractHttpError(err));
     } finally {
