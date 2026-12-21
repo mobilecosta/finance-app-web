@@ -285,7 +285,7 @@ export class NfseComponent implements OnInit {
   emitCnpjTom = '';
   emitNomeTom = '';
   emitLocPrest = '3543303';
-  emitCTribNac = '010700';
+  emitCTribNac = '010701';
   emitCNBS = '101010000';
   emitAliq = 2;
   emitDescServ = '';
