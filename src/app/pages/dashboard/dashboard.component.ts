@@ -72,6 +72,11 @@ import { DashboardMetrics, FinanceApiService } from '../../core/finance-api.serv
       @if (metrics(); as m) {
         <div class="po-row fp-mb-2">
           <div class="po-md-3 po-sm-6">
+            <po-widget p-title="Saldo anterior">
+              <div class="fp-kpi-value">{{ (m.saldoAnterior || 0) | currency:'BRL':'symbol':'1.2-2' }}</div>
+            </po-widget>
+          </div>
+          <div class="po-md-3 po-sm-6">
             <po-widget p-title="Saldo Total">
               <div class="fp-kpi-value">{{ m.totalBalance | currency:'BRL':'symbol':'1.2-2' }}</div>
             </po-widget>
