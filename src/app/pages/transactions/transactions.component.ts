@@ -333,19 +333,22 @@ export class TransactionsComponent implements OnInit {
   async loadData(): Promise<void> {
     this.loading.set(true);
     try {
-      const [txRes, catRes, accRes] = await Promise.all([
+      const year = Number(this.selectedYear);
+      const month = Number(this.selectedMonth);
+      const [txRes, catRes, accRes, saldoRes] = await Promise.all([
         this.api.listTransactions({
           page: this.page(),
           pageSize: 20,
-          year: Number(this.selectedYear),
-          month: Number(this.selectedMonth),
+          year,
+          month,
         }),
         this.api.listCategories({ pageSize: 100 }),
         this.api.listAccounts({ pageSize: 100 }),
+        this.api.getSaldoFinanceiro(year, month).catch(() => null),
       ]);
       this.categories = catRes.items || [];
       this.accounts = accRes.items || [];
-      this.saldo.set(txRes.saldoFinanceiro || null);
+      this.saldo.set(saldoRes || txRes.saldoFinanceiro || null);
       this.hasNext.set(!!txRes.hasNext);
       const total = typeof txRes.total === 'number' ? txRes.total : (txRes.items || []).length;
       this.total.set(total);
