@@ -10,6 +10,16 @@ export interface PaginatedResponse<T> {
   page?: number;
   pageSize?: number;
   totalPages?: number;
+  saldoFinanceiro?: SaldoFinanceiro | null;
+}
+
+export interface SaldoFinanceiro {
+  ano: number;
+  mes: number;
+  totalEntradas: number;
+  totalSaidas: number;
+  saldoAnterior: number;
+  saldo: number;
 }
 
 export interface PaginationParams {
@@ -105,9 +115,11 @@ export interface Transaction {
 
 export interface DashboardMetrics {
   totalBalance: number;
+  saldoAnterior?: number;
   totalIncome: number;
   totalExpense: number;
   transactionCount: number;
+  saldoFinanceiro?: SaldoFinanceiro;
   monthlyData: Array<{
     month: string;
     income: number;
@@ -206,6 +218,13 @@ export class FinanceApiService {
 
   deleteTransaction(id: number): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/finance/transactions/${id}`));
+  }
+
+  getSaldoFinanceiro(year: number, month: number): Promise<SaldoFinanceiro> {
+    const params = new HttpParams().set('year', String(year)).set('month', String(month));
+    return firstValueFrom(
+      this.http.get<SaldoFinanceiro>(`${this.baseUrl}/finance/saldos-financeiros`, { params })
+    );
   }
 
   // Tests

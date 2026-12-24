@@ -1,4 +1,5 @@
 import { Component, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
   PoButtonModule,
@@ -15,11 +16,13 @@ import {
   PoTableAction,
   PoTableColumn,
   PoTableModule,
+  PoWidgetModule,
 } from '@po-ui/ng-components';
 import {
   Account,
   Category,
   FinanceApiService,
+  SaldoFinanceiro,
   Transaction,
 } from '../../core/finance-api.service';
 
@@ -27,6 +30,7 @@ import {
   selector: 'app-transactions',
   standalone: true,
   imports: [
+    CurrencyPipe,
     FormsModule,
     PoPageModule,
     PoTableModule,
@@ -34,6 +38,7 @@ import {
     PoFieldModule,
     PoButtonModule,
     PoLoadingModule,
+    PoWidgetModule,
   ],
   template: `
     <po-page-default
@@ -65,6 +70,31 @@ import {
           ></po-select>
         </div>
       </div>
+
+      @if (saldo(); as s) {
+        <div class="po-row fp-mb-2">
+          <div class="po-md-3 po-sm-6">
+            <po-widget p-title="Saldo anterior">
+              <div class="fp-kpi-value">{{ s.saldoAnterior | currency:'BRL':'symbol':'1.2-2' }}</div>
+            </po-widget>
+          </div>
+          <div class="po-md-3 po-sm-6">
+            <po-widget p-title="Entradas">
+              <div class="fp-kpi-value fp-text-positive">{{ s.totalEntradas | currency:'BRL':'symbol':'1.2-2' }}</div>
+            </po-widget>
+          </div>
+          <div class="po-md-3 po-sm-6">
+            <po-widget p-title="Saídas">
+              <div class="fp-kpi-value fp-text-negative">{{ s.totalSaidas | currency:'BRL':'symbol':'1.2-2' }}</div>
+            </po-widget>
+          </div>
+          <div class="po-md-3 po-sm-6">
+            <po-widget p-title="Saldo">
+              <div class="fp-kpi-value">{{ s.saldo | currency:'BRL':'symbol':'1.2-2' }}</div>
+            </po-widget>
+          </div>
+        </div>
+      }
 
       @if (!loading() && tableItems().length === 0) {
         <div class="fp-mb-2" style="padding:1rem;border-radius:4px;background:#f8fafc;color:#334155;border:1px solid #e2e8f0;">
@@ -191,6 +221,7 @@ export class TransactionsComponent implements OnInit {
   readonly totalPages = signal(1);
   readonly editingId = signal<number | null>(null);
   readonly tableItems = signal<any[]>([]);
+  readonly saldo = signal<SaldoFinanceiro | null>(null);
   readonly categoryOptions = signal<PoSelectOption[]>([]);
   readonly accountOptions = signal<PoSelectOption[]>([]);
 
@@ -314,6 +345,7 @@ export class TransactionsComponent implements OnInit {
       ]);
       this.categories = catRes.items || [];
       this.accounts = accRes.items || [];
+      this.saldo.set(txRes.saldoFinanceiro || null);
       this.hasNext.set(!!txRes.hasNext);
       const total = typeof txRes.total === 'number' ? txRes.total : (txRes.items || []).length;
       this.total.set(total);
