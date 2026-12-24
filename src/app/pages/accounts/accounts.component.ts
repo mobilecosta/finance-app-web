@@ -46,14 +46,33 @@ import { Account, FinanceApiService } from '../../core/finance-api.service';
         </span>
         <div class="fp-actions-row">
           <po-button
+            p-label="Primeira"
+            [p-disabled]="page() <= 1"
+            (p-click)="changePage(1)"
+          ></po-button>
+          <po-button
             p-label="Anterior"
             [p-disabled]="page() <= 1"
             (p-click)="changePage(page() - 1)"
           ></po-button>
+          <div class="fp-page-select">
+            <po-select
+              name="accountsPage"
+              p-label="Página"
+              [p-options]="pageOptions()"
+              [ngModel]="pageValue()"
+              (p-change)="changePage($event)"
+            ></po-select>
+          </div>
           <po-button
             p-label="Próximo"
-            [p-disabled]="!hasNext()"
+            [p-disabled]="page() >= totalPages()"
             (p-click)="changePage(page() + 1)"
+          ></po-button>
+          <po-button
+            p-label="Última"
+            [p-disabled]="page() >= totalPages()"
+            (p-click)="changePage(totalPages())"
           ></po-button>
         </div>
       </div>
@@ -154,8 +173,22 @@ export class AccountsComponent implements OnInit {
     this.loadAccounts();
   }
 
-  changePage(newPage: number): void {
-    this.page.set(Math.max(1, newPage));
+  pageValue(): string {
+    return String(this.page());
+  }
+
+  pageOptions(): PoSelectOption[] {
+    return Array.from({ length: Math.max(1, this.totalPages()) }, (_, index) => ({
+      label: String(index + 1),
+      value: String(index + 1),
+    }));
+  }
+
+  changePage(newPage: number | string): void {
+    const requested = Number(newPage);
+    const page = Math.min(this.totalPages(), Math.max(1, Number.isFinite(requested) ? requested : 1));
+    if (page === this.page()) return;
+    this.page.set(page);
     this.loadAccounts();
   }
 

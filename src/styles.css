@@ -40,6 +40,10 @@ html, body {
   align-items: center;
 }
 
+.fp-page-select {
+  width: 7.5rem;
+}
+
 .fp-color-swatch {
   display: inline-block;
   width: 14px;
