@@ -220,6 +220,17 @@ export class FinanceApiService {
     return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/finance/transactions/${id}`));
   }
 
+  listSaldosFinanceiros(params?: PaginationParams): Promise<PaginatedResponse<SaldoFinanceiro>> {
+    let httpParams = new HttpParams();
+    if (params?.page) httpParams = httpParams.set('page', String(params.page));
+    if (params?.pageSize) httpParams = httpParams.set('pageSize', String(params.pageSize));
+    return firstValueFrom(
+      this.http.get<PaginatedResponse<SaldoFinanceiro>>(`${this.baseUrl}/finance/saldos-financeiros/lista`, {
+        params: httpParams,
+      })
+    );
+  }
+
   getSaldoFinanceiro(year: number, month: number): Promise<SaldoFinanceiro> {
     const params = new HttpParams().set('year', String(year)).set('month', String(month));
     return firstValueFrom(

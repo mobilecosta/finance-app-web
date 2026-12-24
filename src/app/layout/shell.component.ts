@@ -79,6 +79,7 @@ export class ShellComponent {
         { label: 'Contas', link: '/accounts' },
         { label: 'Categorias', link: '/categories' },
         { label: 'Transações', link: '/transactions' },
+        { label: 'Saldos financeiros', link: '/saldos-financeiros' },
         { label: 'Migrações', link: '/migracoes/financeiro' },
       ],
     },
