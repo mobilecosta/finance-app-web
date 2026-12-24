@@ -274,6 +274,7 @@ export class TransactionsComponent implements OnInit {
 
   readonly pageActions: PoPageAction[] = [
     { label: 'Nova Transação', icon: 'an an-plus', action: () => this.openCreate() },
+    { label: 'Recompor saldos', icon: 'an an-arrows-clockwise', action: () => this.confirmRecompose() },
   ];
 
   readonly columns: PoTableColumn[] = [
@@ -374,6 +375,30 @@ export class TransactionsComponent implements OnInit {
     } catch (err: any) {
       this.notification.error(err?.error?.message || err?.error?.error || 'Erro ao carregar transações');
     } finally {
+      this.loading.set(false);
+    }
+  }
+
+  confirmRecompose(): void {
+    this.dialog.confirm({
+      title: 'Recompor saldos',
+      message: 'Os saldos serão recalculados a partir da soma das transações e gravados novamente. Continuar?',
+      confirm: () => this.recomposeSaldos(),
+    });
+  }
+
+  async recomposeSaldos(): Promise<void> {
+    this.loading.set(true);
+    try {
+      const result = await this.api.recomposeSaldosFinanceiros();
+      this.notification.success(
+        result.competencias === 1
+          ? 'Saldos recompostos para 1 competência.'
+          : `Saldos recompostos para ${result.competencias} competências.`
+      );
+      await this.loadData();
+    } catch (err: any) {
+      this.notification.error(err?.error?.message || err?.error?.error || 'Erro ao recompor saldos');
       this.loading.set(false);
     }
   }

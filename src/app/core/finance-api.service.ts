@@ -227,6 +227,15 @@ export class FinanceApiService {
     );
   }
 
+  recomposeSaldosFinanceiros(): Promise<{ message: string; competencias: number; saldos: SaldoFinanceiro[] }> {
+    return firstValueFrom(
+      this.http.post<{ message: string; competencias: number; saldos: SaldoFinanceiro[] }>(
+        `${this.baseUrl}/finance/saldos-financeiros/recompose`,
+        {}
+      )
+    );
+  }
+
   // Tests
   listTests(page = 1, pageSize = 10): Promise<any> {
     return firstValueFrom(
