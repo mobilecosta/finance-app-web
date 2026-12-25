@@ -17,6 +17,8 @@ npx eas-cli login
 npx eas-cli deploy --prod
 ```
 
+A publicação web do aplicativo mobile continua disponível. A URL gerada é [https://finance-pro.expo.app](https://finance-pro.expo.app).
+
 A API usada pelo aplicativo é `https://finance-backend-mobile.vercel.app/api`.
 
 ## Aplicativo Android
