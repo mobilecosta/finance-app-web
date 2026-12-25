@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { theme } from '@/constants/theme';
 
 export type GridColumn = {
@@ -22,8 +22,6 @@ type Props = {
 };
 
 export function DataGrid({ columns, rows, emptyLabel, onView, onEdit, onDelete }: Props) {
-  const { width } = useWindowDimensions();
-  const compact = width < 900;
   const actionCount = 1 + (onEdit ? 1 : 0) + (onDelete ? 1 : 0);
   const actionsWidth = actionCount === 1 ? 120 : 280;
   const tableWidth = columns.reduce((sum, column) => sum + (column.width || 140), actionsWidth);
@@ -32,28 +30,6 @@ export function DataGrid({ columns, rows, emptyLabel, onView, onEdit, onDelete }
     return (
       <View style={styles.empty}>
         <Text style={styles.emptyText}>{emptyLabel}</Text>
-      </View>
-    );
-  }
-
-  if (compact) {
-    return (
-      <View style={styles.table}>
-        {rows.map((row, index) => (
-          <View key={row.id} style={[styles.compactRow, index % 2 === 1 && styles.striped]}>
-            {columns.map((column) => (
-              <View key={column.key} style={styles.compactField}>
-                <Text style={styles.compactLabel}>{column.label}</Text>
-                <Text style={styles.compactValue}>{row.cells[column.key] || '-'}</Text>
-              </View>
-            ))}
-            <View style={styles.actions}>
-              <ActionButton label="Visualizar" onPress={() => onView(row.id)} />
-              {onEdit ? <ActionButton label="Alterar" onPress={() => onEdit(row.id)} /> : null}
-              {onDelete ? <ActionButton label="Excluir" danger onPress={() => onDelete(row.id)} /> : null}
-            </View>
-          </View>
-        ))}
       </View>
     );
   }
@@ -72,7 +48,7 @@ export function DataGrid({ columns, rows, emptyLabel, onView, onEdit, onDelete }
         {rows.map((row, index) => (
           <View key={row.id} style={[styles.row, index % 2 === 1 && styles.striped]}>
             {columns.map((column) => (
-              <Text key={column.key} style={[styles.cell, { width: column.width || 140 }]}>
+              <Text key={column.key} style={[styles.cell, { width: column.width || 140 }]} numberOfLines={2}>
                 {row.cells[column.key] || '-'}
               </Text>
             ))}
@@ -118,12 +94,8 @@ const styles = StyleSheet.create({
   header: { backgroundColor: '#f3f6fb' },
   striped: { backgroundColor: '#f9f9fa' },
   cell: { paddingHorizontal: 10, paddingVertical: 10, color: theme.text, fontSize: 13, flexShrink: 0 },
-  compactRow: { padding: 12, gap: 8, borderBottomWidth: 1, borderBottomColor: theme.border },
-  compactField: { gap: 2 },
-  compactLabel: { color: theme.brand, fontWeight: '700', fontSize: 12 },
-  compactValue: { color: theme.text, fontSize: 14 },
   headerCell: { color: theme.brand, fontWeight: '700' },
-  actions: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
+  actions: { flexDirection: 'row', gap: 6, flexWrap: 'nowrap' },
   action: {
     borderWidth: 1,
     borderColor: theme.brand,
