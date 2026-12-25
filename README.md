@@ -55,6 +55,7 @@ A URL padrão da API está configurada em `src/environments/environment.ts`:
 ```ts
 export const environment = {
   apiUrl: 'https://finance-backend-mobile.vercel.app/api',
+  ionicApp: false,
 };
 ```
 
@@ -75,9 +76,30 @@ O servidor MCP oficial do PO UI (`@po-ui/mcp`) está configurado em `.cursor/mcp
 
 Documentação: [https://po-ui.io/documentation/ia-tools-mcp](https://po-ui.io/documentation/ia-tools-mcp)
 
+## Aplicativo Ionic
+
+O build Ionic usa o mesmo código Angular e mostra somente Dashboard e o grupo Financeiro.
+
+```bash
+npm run start:ionic
+npm run build:ionic
+```
+
+## Aplicativo e deploy com Expo
+
+O aplicativo em `mobile/` é o cliente publicado com Expo. O menu mostra somente Dashboard e o grupo Financeiro.
+
+```bash
+npm run mobile:web
+npm run mobile:export
+npm run mobile:deploy
+```
+
+`mobile:deploy` exporta o app web e publica com `npx eas-cli deploy --prod`. É preciso estar autenticado no Expo (`npx eas-cli login`).
+
 ## Deploy na Vercel
 
-O arquivo `vercel.json` já está configurado para o build do Angular 22:
+O arquivo `vercel.json` continua publicando a versão web Angular:
 
 - **Build Command**: `npm run build`
 - **Output Directory**: `dist/finance-app-web/browser`

@@ -7,13 +7,105 @@ import {
   PoToolbarModule,
   PoToolbarProfile,
 } from '@po-ui/ng-components';
+import { RouterLink, RouterLinkActive } from '@angular/router';
+import {
+  IonButtons,
+  IonContent,
+  IonHeader,
+  IonItem,
+  IonLabel,
+  IonList,
+  IonListHeader,
+  IonMenu,
+  IonMenuButton,
+  IonMenuToggle,
+  IonSplitPane,
+  IonTitle,
+  IonToolbar,
+} from '@ionic/angular';
+import { environment } from '../../environments/environment';
 import { AuthService } from '../core/auth.service';
 
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [RouterOutlet, PoToolbarModule, PoMenuModule],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    PoToolbarModule,
+    PoMenuModule,
+    IonButtons,
+    IonContent,
+    IonHeader,
+    IonItem,
+    IonLabel,
+    IonList,
+    IonListHeader,
+    IonMenu,
+    IonMenuButton,
+    IonMenuToggle,
+    IonSplitPane,
+    IonTitle,
+    IonToolbar,
+  ],
   template: `
+    @if (ionicApp) {
+      <ion-split-pane contentId="main-content" when="md">
+        <ion-menu contentId="main-content" type="overlay">
+          <ion-header>
+            <ion-toolbar>
+              <ion-title>Finance Pro</ion-title>
+            </ion-toolbar>
+          </ion-header>
+          <ion-content>
+            <ion-list>
+              <ion-menu-toggle autoHide="false">
+                <ion-item button routerLink="/dashboard" routerLinkActive="selected" detail="false">
+                  <ion-label>Dashboard</ion-label>
+                </ion-item>
+              </ion-menu-toggle>
+              <ion-list-header>Financeiro</ion-list-header>
+              <ion-menu-toggle autoHide="false">
+                <ion-item button routerLink="/accounts" routerLinkActive="selected" detail="false">
+                  <ion-label>Contas</ion-label>
+                </ion-item>
+                <ion-item button routerLink="/categories" routerLinkActive="selected" detail="false">
+                  <ion-label>Categorias</ion-label>
+                </ion-item>
+                <ion-item button routerLink="/transactions" routerLinkActive="selected" detail="false">
+                  <ion-label>Transações</ion-label>
+                </ion-item>
+                <ion-item button routerLink="/saldos-financeiros" routerLinkActive="selected" detail="false">
+                  <ion-label>Saldos financeiros</ion-label>
+                </ion-item>
+                <ion-item button routerLink="/migracoes/financeiro" routerLinkActive="selected" detail="false">
+                  <ion-label>Migrações</ion-label>
+                </ion-item>
+              </ion-menu-toggle>
+              <ion-menu-toggle autoHide="false">
+                <ion-item button detail="false" (click)="signOut()">
+                  <ion-label>Sair</ion-label>
+                </ion-item>
+              </ion-menu-toggle>
+            </ion-list>
+          </ion-content>
+        </ion-menu>
+        <div class="ion-page" id="main-content">
+          <ion-header>
+            <ion-toolbar>
+              <ion-buttons slot="start">
+                <ion-menu-button></ion-menu-button>
+              </ion-buttons>
+              <ion-title>Finance Pro</ion-title>
+            </ion-toolbar>
+          </ion-header>
+          <ion-content>
+            <router-outlet></router-outlet>
+          </ion-content>
+        </div>
+      </ion-split-pane>
+    } @else {
     <div class="po-wrapper">
       <po-toolbar
         p-title="Finance Pro"
@@ -28,9 +120,11 @@ import { AuthService } from '../core/auth.service';
 
       <router-outlet></router-outlet>
     </div>
+    }
   `,
 })
 export class ShellComponent {
+  readonly ionicApp = environment.ionicApp;
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
@@ -59,6 +153,11 @@ export class ShellComponent {
       },
     },
   ];
+
+  async signOut(): Promise<void> {
+    await this.auth.signout();
+    await this.router.navigate(['/login']);
+  }
 
   readonly menus: PoMenuItem[] = [
     { label: 'Dashboard', link: '/dashboard', icon: 'an an-chart-bar', shortLabel: 'Dashboard' },

@@ -3,6 +3,11 @@ html, body {
   margin: 0;
 }
 
+ion-content .po-page,
+ion-content po-page-default {
+  display: block;
+}
+
 .fp-kpi-value {
   font-size: 1.75rem;
   font-weight: 700;
