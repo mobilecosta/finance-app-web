@@ -51,7 +51,7 @@ export default function MigracoesScreen() {
           </Pressable>
         ))}
       </View>
-      {preview ? <Text style={{ color: '#0f172a' }}>{preview}</Text> : null}
+      {preview ? <Text style={{ color: '#1d1d30' }}>{preview}</Text> : null}
     </Screen>
   );
 }

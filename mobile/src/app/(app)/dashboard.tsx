@@ -25,7 +25,7 @@ export default function DashboardScreen() {
           <Card label="Receitas" value={money(metrics.totalIncome)} />
           <Card label="Despesas" value={money(metrics.totalExpense)} />
           <Card label="Transações" value={String(metrics.transactionCount)} />
-          <Text style={{ fontWeight: '700', color: '#0f172a' }}>Recentes</Text>
+          <Text style={{ fontWeight: '700', color: '#1d1d30' }}>Recentes</Text>
           {(metrics.recentTransactions || []).map((item) => (
             <Card
               key={item.id}

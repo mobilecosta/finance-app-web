@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { theme } from '@/constants/theme';
 
 export function Screen({
   title,
@@ -15,7 +16,7 @@ export function Screen({
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <Text style={styles.title}>{title}</Text>
-      {loading ? <ActivityIndicator color="#0f766e" /> : null}
+      {loading ? <ActivityIndicator color={theme.brand} /> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {!loading ? children : null}
     </ScrollView>
@@ -36,17 +37,17 @@ export function money(value: number) {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, gap: 12, backgroundColor: '#f8fafc', flexGrow: 1 },
-  title: { fontSize: 24, fontWeight: '700', color: '#0f172a' },
-  error: { color: '#b91c1c' },
+  content: { padding: 16, gap: 12, backgroundColor: theme.background, flexGrow: 1 },
+  title: { fontSize: 24, fontWeight: '700', color: theme.text },
+  error: { color: theme.negative },
   card: {
-    backgroundColor: '#fff',
-    borderRadius: 10,
+    backgroundColor: theme.surface,
+    borderRadius: 8,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: theme.border,
     gap: 4,
   },
-  cardLabel: { color: '#64748b', fontSize: 13 },
-  cardValue: { color: '#0f172a', fontSize: 20, fontWeight: '700' },
+  cardLabel: { color: theme.muted, fontSize: 13 },
+  cardValue: { color: theme.text, fontSize: 20, fontWeight: '700' },
 });
