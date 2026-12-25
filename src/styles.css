@@ -9,9 +9,91 @@ ion-content po-page-default {
 }
 
 .fp-kpi-value {
-  font-size: 1.75rem;
+  font-size: clamp(1.15rem, 1.5vw, 1.6rem);
   font-weight: 700;
   line-height: 1.2;
+  white-space: nowrap;
+}
+
+.fp-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.fp-kpi-grid po-widget {
+  display: block;
+  min-width: 0;
+}
+
+.fp-dashboard-filters {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.fp-dashboard-filter {
+  width: 10rem;
+}
+
+.fp-dashboard-period {
+  flex: 1 1 18rem;
+  min-width: 16rem;
+  padding-bottom: 0.35rem;
+}
+
+.fp-dashboard-period po-button-group,
+.fp-dashboard-period .po-button-group {
+  display: flex;
+  width: 100%;
+}
+
+.fp-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.fp-chart-card {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.fp-chart-values {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.75rem;
+}
+
+.fp-chart-value-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+}
+
+.fp-chart-empty {
+  margin: 0.75rem 0 0;
+  color: #64748b;
+}
+
+@media (max-width: 1100px) {
+  .fp-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fp-chart-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .fp-dashboard-filter,
+  .fp-dashboard-period {
+    width: 100%;
+    min-width: 0;
+  }
 }
 
 .fp-text-positive {

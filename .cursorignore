@@ -1,0 +1,27 @@
+# Dependências e caches
+node_modules/
+mobile/node_modules/
+.angular/
+.cache/
+
+# Builds
+dist/
+mobile/dist/
+mobile/web-build/
+mobile/.expo/
+coverage/
+
+# Pacotes nativos e binários
+mobile/releases/
+*.apk
+*.aab
+*.ipa
+
+# Segredos
+.env
+.env.*
+*.jks
+*.p12
+*.pem
+*.key
+credentials.json

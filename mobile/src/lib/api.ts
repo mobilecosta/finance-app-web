@@ -60,6 +60,8 @@ export type DashboardMetrics = {
   totalIncome: number;
   totalExpense: number;
   transactionCount: number;
+  monthlyData?: Array<{ month: string; income: number; expense: number }>;
+  categoryDistribution?: Array<{ category: string; amount: number; percentage: number }>;
   recentTransactions: Transaction[];
 };
 
@@ -92,7 +94,7 @@ export function getDashboard(year: number, month: number) {
   return request<DashboardMetrics>(`/finance/dashboard/metrics?period=month&year=${year}&month=${month}`);
 }
 
-export function listAccounts(page: number, pageSize = 20) {
+export function listAccounts(page: number, pageSize = 10) {
   return request<Paginated<Account>>(`/finance/accounts?page=${page}&pageSize=${pageSize}`);
 }
 
@@ -112,7 +114,7 @@ export function deleteAccount(id: number) {
   return request<{ message: string }>(`/finance/accounts/${id}`, { method: 'DELETE' });
 }
 
-export function listCategories(page: number, pageSize = 20) {
+export function listCategories(page: number, pageSize = 10) {
   return request<Paginated<Category>>(`/finance/categories?page=${page}&pageSize=${pageSize}`);
 }
 
@@ -134,7 +136,7 @@ export function deleteCategory(id: number) {
 
 export function listTransactions(page: number, year: number, month: number) {
   return request<Paginated<Transaction>>(
-    `/finance/transactions?page=${page}&pageSize=20&year=${year}&month=${month}`
+    `/finance/transactions?page=${page}&pageSize=10&year=${year}&month=${month}`
   );
 }
 
@@ -151,7 +153,7 @@ export function deleteTransaction(id: number) {
 }
 
 export function listSaldos(page: number) {
-  return request<Paginated<SaldoFinanceiro>>(`/finance/saldos-financeiros/lista?page=${page}&pageSize=20`);
+  return request<Paginated<SaldoFinanceiro>>(`/finance/saldos-financeiros/lista?page=${page}&pageSize=10`);
 }
 
 export function getMigrationTabs() {
