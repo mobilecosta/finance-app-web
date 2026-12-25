@@ -1,4 +1,5 @@
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Combobox } from '@/components/combobox';
 import { theme } from '@/constants/theme';
 
 export type FormField = {
@@ -6,6 +7,7 @@ export type FormField = {
   label: string;
   value: string;
   options?: { label: string; value: string }[];
+  combo?: boolean;
 };
 
 type Props = {
@@ -40,7 +42,16 @@ export function RecordModal({
             {fields.map((field) => (
               <View key={field.name} style={styles.field}>
                 <Text style={styles.label}>{field.label}</Text>
-                {field.options ? (
+                {field.combo && field.options ? (
+                  <Combobox
+                    label=""
+                    value={field.value}
+                    options={field.options}
+                    disabled={readOnly}
+                    placeholder={`Selecione ${field.label.toLowerCase()}`}
+                    onChange={(value) => onChange(field.name, value)}
+                  />
+                ) : field.options ? (
                   <View style={styles.options}>
                     {field.options.map((option) => {
                       const selected = option.value === field.value;

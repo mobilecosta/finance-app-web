@@ -17,14 +17,16 @@ type Props = {
   rows: GridRow[];
   emptyLabel: string;
   onView: (id: number) => void;
-  onEdit: (id: number) => void;
-  onDelete: (id: number) => void;
+  onEdit?: (id: number) => void;
+  onDelete?: (id: number) => void;
 };
 
 export function DataGrid({ columns, rows, emptyLabel, onView, onEdit, onDelete }: Props) {
   const { width } = useWindowDimensions();
   const compact = width < 900;
-  const tableWidth = columns.reduce((sum, column) => sum + (column.width || 140), 280);
+  const actionCount = 1 + (onEdit ? 1 : 0) + (onDelete ? 1 : 0);
+  const actionsWidth = actionCount === 1 ? 120 : 280;
+  const tableWidth = columns.reduce((sum, column) => sum + (column.width || 140), actionsWidth);
 
   if (rows.length === 0) {
     return (
@@ -47,8 +49,8 @@ export function DataGrid({ columns, rows, emptyLabel, onView, onEdit, onDelete }
             ))}
             <View style={styles.actions}>
               <ActionButton label="Visualizar" onPress={() => onView(row.id)} />
-              <ActionButton label="Alterar" onPress={() => onEdit(row.id)} />
-              <ActionButton label="Excluir" danger onPress={() => onDelete(row.id)} />
+              {onEdit ? <ActionButton label="Alterar" onPress={() => onEdit(row.id)} /> : null}
+              {onDelete ? <ActionButton label="Excluir" danger onPress={() => onDelete(row.id)} /> : null}
             </View>
           </View>
         ))}
@@ -65,7 +67,7 @@ export function DataGrid({ columns, rows, emptyLabel, onView, onEdit, onDelete }
               {column.label}
             </Text>
           ))}
-          <Text style={[styles.cell, styles.headerCell, styles.actionsCell]}>Ações</Text>
+          <Text style={[styles.cell, styles.headerCell, { width: actionsWidth }]}>Ações</Text>
         </View>
         {rows.map((row, index) => (
           <View key={row.id} style={[styles.row, index % 2 === 1 && styles.striped]}>
@@ -74,10 +76,10 @@ export function DataGrid({ columns, rows, emptyLabel, onView, onEdit, onDelete }
                 {row.cells[column.key] || '-'}
               </Text>
             ))}
-            <View style={[styles.cell, styles.actionsCell, styles.actions]}>
+            <View style={[styles.cell, { width: actionsWidth }, styles.actions]}>
               <ActionButton label="Visualizar" onPress={() => onView(row.id)} />
-              <ActionButton label="Alterar" onPress={() => onEdit(row.id)} />
-              <ActionButton label="Excluir" danger onPress={() => onDelete(row.id)} />
+              {onEdit ? <ActionButton label="Alterar" onPress={() => onEdit(row.id)} /> : null}
+              {onDelete ? <ActionButton label="Excluir" danger onPress={() => onDelete(row.id)} /> : null}
             </View>
           </View>
         ))}
@@ -121,7 +123,6 @@ const styles = StyleSheet.create({
   compactLabel: { color: theme.brand, fontWeight: '700', fontSize: 12 },
   compactValue: { color: theme.text, fontSize: 14 },
   headerCell: { color: theme.brand, fontWeight: '700' },
-  actionsCell: { width: 280 },
   actions: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
   action: {
     borderWidth: 1,

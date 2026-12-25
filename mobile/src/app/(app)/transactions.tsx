@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Combobox } from '@/components/combobox';
 import { DataGrid, PrimaryButton } from '@/components/grid';
 import { Pagination } from '@/components/pagination';
 import { ConfirmModal, RecordModal, type FormField } from '@/components/record-modal';
-import { Card, Screen, money } from '@/components/screen';
+import { Screen, money } from '@/components/screen';
 import { theme } from '@/constants/theme';
 import {
   createTransaction,
@@ -209,12 +210,14 @@ export default function TransactionsScreen() {
       label: 'Categoria',
       value: form.categoryId,
       options: categories.map((category) => ({ label: category.name, value: String(category.id) })),
+      combo: true,
     },
     {
       name: 'accountId',
       label: 'Conta',
       value: form.accountId,
       options: accounts.map((account) => ({ label: account.name, value: String(account.id) })),
+      combo: true,
     },
   ];
 
@@ -227,48 +230,34 @@ export default function TransactionsScreen() {
       error={error}
       action={<PrimaryButton label="Incluir" onPress={openCreate} />}
     >
-      <View style={styles.filters}>
-        <Text style={styles.filterLabel}>Ano</Text>
-        <View style={styles.chips}>
-          {years.map((option) => (
-            <Pressable
-              key={option}
-              onPress={() => {
-                setYear(option);
-                setPage(1);
-              }}
-              style={[styles.chip, year === option && styles.chipSelected]}
-            >
-              <Text style={[styles.chipText, year === option && styles.chipTextSelected]}>{option}</Text>
-            </Pressable>
-          ))}
-        </View>
-        <Text style={styles.filterLabel}>Mês</Text>
-        <View style={styles.chips}>
-          {MONTHS.map((option) => (
-            <Pressable
-              key={option.value}
-              onPress={() => {
-                setMonth(Number(option.value));
-                setPage(1);
-              }}
-              style={[styles.chip, month === Number(option.value) && styles.chipSelected]}
-            >
-              <Text style={[styles.chipText, month === Number(option.value) && styles.chipTextSelected]}>
-                {option.label}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+      <View style={styles.bar}>
+        <Combobox
+          label="Ano"
+          value={String(year)}
+          options={years.map((option) => ({ label: String(option), value: String(option) }))}
+          onChange={(value) => {
+            setYear(Number(value));
+            setPage(1);
+          }}
+        />
+        <Combobox
+          label="Mês"
+          value={String(month)}
+          options={MONTHS}
+          onChange={(value) => {
+            setMonth(Number(value));
+            setPage(1);
+          }}
+        />
+        {saldo ? (
+          <>
+            <Metric label="Saldo anterior" value={money(saldo.saldoAnterior)} />
+            <Metric label="Entradas" value={money(saldo.totalEntradas)} positive />
+            <Metric label="Saídas" value={money(saldo.totalSaidas)} negative />
+            <Metric label="Saldo" value={money(saldo.saldo)} />
+          </>
+        ) : null}
       </View>
-      {saldo ? (
-        <View style={styles.widgets}>
-          <Card label="Saldo anterior" value={money(saldo.saldoAnterior)} />
-          <Card label="Entradas" value={money(saldo.totalEntradas)} />
-          <Card label="Saídas" value={money(saldo.totalSaidas)} />
-          <Card label="Saldo" value={money(saldo.saldo)} />
-        </View>
-      ) : null}
       <DataGrid
         columns={[
           { key: 'description', label: 'Descrição', width: 180 },
@@ -319,20 +308,40 @@ export default function TransactionsScreen() {
   );
 }
 
+function Metric({
+  label,
+  value,
+  positive,
+  negative,
+}: {
+  label: string;
+  value: string;
+  positive?: boolean;
+  negative?: boolean;
+}) {
+  return (
+    <View style={styles.metric}>
+      <Text style={styles.metricLabel}>{label}</Text>
+      <Text style={[styles.metricValue, positive && styles.positive, negative && styles.negative]}>{value}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  filters: { gap: 8 },
-  filterLabel: { color: theme.text, fontWeight: '700' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: {
+  bar: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'flex-end',
+    gap: 12,
+    padding: 12,
     borderWidth: 1,
     borderColor: theme.border,
-    borderRadius: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    borderRadius: 8,
     backgroundColor: theme.surface,
   },
-  chipSelected: { backgroundColor: theme.brand, borderColor: theme.brand },
-  chipText: { color: theme.text, fontSize: 12 },
-  chipTextSelected: { color: '#fff', fontWeight: '700' },
-  widgets: { gap: 10 },
+  metric: { minWidth: 120, gap: 4, paddingBottom: 4 },
+  metricLabel: { color: theme.muted, fontSize: 12, fontWeight: '700' },
+  metricValue: { color: theme.text, fontSize: 16, fontWeight: '700' },
+  positive: { color: theme.positive },
+  negative: { color: theme.negative },
 });
