@@ -1,0 +1,5 @@
+# Arquivos grandes ou gerados: fora da busca, ainda legíveis se forem pedidos
+package-lock.json
+mobile/package-lock.json
+mobile/assets/
+*.map

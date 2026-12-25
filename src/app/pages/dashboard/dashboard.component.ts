@@ -34,8 +34,8 @@ import { DashboardMetrics, FinanceApiService } from '../../core/finance-api.serv
   ],
   template: `
     <po-page-default p-title="Dashboard" p-subtitle="Visão geral de suas finanças">
-      <div class="po-row fp-mb-2" style="align-items:flex-end;">
-        <div class="po-md-2 po-sm-6">
+      <div class="fp-dashboard-filters fp-mb-2">
+        <div class="fp-dashboard-filter">
           <po-select
             name="selectedYear"
             p-label="Ano"
@@ -44,7 +44,7 @@ import { DashboardMetrics, FinanceApiService } from '../../core/finance-api.serv
             (p-change)="onYearChange($event)"
           ></po-select>
         </div>
-        <div class="po-md-3 po-sm-6">
+        <div class="fp-dashboard-filter">
           <po-select
             name="selectedMonth"
             p-label="Mês"
@@ -54,7 +54,7 @@ import { DashboardMetrics, FinanceApiService } from '../../core/finance-api.serv
             (p-change)="onMonthChange($event)"
           ></po-select>
         </div>
-        <div class="po-md-7 po-sm-12" style="padding-bottom:0.5rem;">
+        <div class="fp-dashboard-period">
           <po-button-group [p-buttons]="periodButtons"></po-button-group>
         </div>
       </div>
@@ -70,46 +70,45 @@ import { DashboardMetrics, FinanceApiService } from '../../core/finance-api.serv
       }
 
       @if (metrics(); as m) {
-        <div class="po-row fp-mb-2">
-          <div class="po-md-3 po-sm-6">
-            <po-widget p-title="Saldo anterior">
-              <div class="fp-kpi-value">{{ (m.saldoAnterior || 0) | currency:'BRL':'symbol':'1.2-2' }}</div>
-            </po-widget>
-          </div>
-          <div class="po-md-3 po-sm-6">
-            <po-widget p-title="Saldo Total">
-              <div class="fp-kpi-value">{{ m.totalBalance | currency:'BRL':'symbol':'1.2-2' }}</div>
-            </po-widget>
-          </div>
-          <div class="po-md-3 po-sm-6">
-            <po-widget p-title="Receitas">
-              <div class="fp-kpi-value fp-text-positive">{{ m.totalIncome | currency:'BRL':'symbol':'1.2-2' }}</div>
-            </po-widget>
-          </div>
-          <div class="po-md-3 po-sm-6">
-            <po-widget p-title="Despesas">
-              <div class="fp-kpi-value fp-text-negative">{{ m.totalExpense | currency:'BRL':'symbol':'1.2-2' }}</div>
-            </po-widget>
-          </div>
-          <div class="po-md-3 po-sm-6">
-            <po-widget p-title="Transações">
-              <div class="fp-kpi-value">{{ m.transactionCount }}</div>
-            </po-widget>
-          </div>
+        <div class="fp-kpi-grid fp-mb-2">
+          <po-widget p-title="Saldo anterior">
+            <div class="fp-kpi-value">{{ (m.saldoAnterior || 0) | currency:'BRL':'symbol':'1.2-2' }}</div>
+          </po-widget>
+          <po-widget p-title="Saldo">
+            <div class="fp-kpi-value">{{ m.totalBalance | currency:'BRL':'symbol':'1.2-2' }}</div>
+          </po-widget>
+          <po-widget p-title="Receita">
+            <div class="fp-kpi-value fp-text-positive">{{ m.totalIncome | currency:'BRL':'symbol':'1.2-2' }}</div>
+          </po-widget>
+          <po-widget p-title="Despesas">
+            <div class="fp-kpi-value fp-text-negative">{{ m.totalExpense | currency:'BRL':'symbol':'1.2-2' }}</div>
+          </po-widget>
+          <po-widget p-title="Transações">
+            <div class="fp-kpi-value">{{ m.transactionCount }}</div>
+          </po-widget>
         </div>
 
-        <div class="po-row fp-mb-2">
-          <div [class]="monthlyChartWide() ? 'po-md-12' : 'po-md-6'">
+        <div class="fp-chart-grid fp-mb-2">
+          <div class="fp-chart-card">
             <po-chart
-              p-title="Receitas vs Despesas"
+              p-title="Receita vs Despesas"
               [p-type]="barChartType"
               [p-categories]="monthlyCategories()"
               [p-series]="monthlySeries()"
               [p-options]="monthlyChartOptions()"
               [p-height]="monthlyChartHeight()"
             ></po-chart>
+            <div class="fp-chart-values">
+              @for (row of monthlyValueRows(); track row.label) {
+                <div class="fp-chart-value-row">
+                  <span>{{ row.label }}</span>
+                  <span class="fp-text-positive">Receita {{ row.income | currency:'BRL':'symbol':'1.2-2' }}</span>
+                  <span class="fp-text-negative">Despesas {{ row.expense | currency:'BRL':'symbol':'1.2-2' }}</span>
+                </div>
+              }
+            </div>
           </div>
-          <div [class]="monthlyChartWide() ? 'po-md-12' : 'po-md-6'">
+          <div class="fp-chart-card">
             <po-chart
               p-title="Distribuição por Categoria"
               [p-type]="categoryChartType()"
@@ -129,6 +128,8 @@ import { DashboardMetrics, FinanceApiService } from '../../core/finance-api.serv
                   </div>
                 }
               </div>
+            } @else {
+              <p class="fp-chart-empty">Nenhuma categoria neste período.</p>
             }
           </div>
         </div>
@@ -176,6 +177,7 @@ export class DashboardComponent implements OnInit {
     { label: 'Dezembro', value: '12' },
   ];
 
+  readonly monthlyValueRows = signal<Array<{ label: string; income: number; expense: number }>>([]);
   readonly monthlyCategories = signal<string[]>([]);
   readonly monthlySeries = signal<PoChartSerie[]>([]);
   readonly monthlyChartWide = signal(false);
@@ -252,6 +254,16 @@ export class DashboardComponent implements OnInit {
       (monthlyData || []).map((item) => [String(item.month || '').slice(0, 7), item])
     );
 
+    if (this.period() === 'month') {
+      const month = `${this.selectedYear}-${this.selectedMonth}`;
+      const current = byMonth.get(month);
+      return [{
+        month,
+        income: Number(current?.income || 0),
+        expense: Number(current?.expense || 0),
+      }];
+    }
+
     if (this.period() === 'year') {
       return Array.from({ length: 12 }, (_, index) => {
         const month = `${this.selectedYear}-${String(index + 1).padStart(2, '0')}`;
@@ -287,9 +299,16 @@ export class DashboardComponent implements OnInit {
     const rows = this.buildMonthlyRows(monthlyData);
     const wide = rows.length >= 8;
     this.monthlyChartWide.set(wide);
+    this.monthlyValueRows.set(
+      rows.map((row) => ({
+        label: this.formatMonthLabel(row.month),
+        income: row.income,
+        expense: row.expense,
+      }))
+    );
     this.monthlyCategories.set(rows.map((row) => this.formatMonthLabel(row.month)));
     this.monthlySeries.set([
-      { label: 'Receitas', data: rows.map((row) => row.income), color: '#0f766e' },
+      { label: 'Receita', data: rows.map((row) => row.income), color: '#0f766e' },
       { label: 'Despesas', data: rows.map((row) => row.expense), color: '#b91c1c' },
     ]);
     this.monthlyChartHeight.set(wide ? 360 : 300);
