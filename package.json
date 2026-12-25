@@ -4,7 +4,12 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
+    "start:ionic": "ng serve --configuration ionic",
     "build": "ng build",
+    "build:ionic": "ng build --configuration ionic",
+    "mobile:web": "npm --prefix mobile run web",
+    "mobile:export": "npm --prefix mobile run export:web",
+    "mobile:deploy": "npm --prefix mobile run deploy",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
   },
@@ -18,9 +23,12 @@
     "@angular/forms": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
+    "@capacitor/core": "^8.7.2",
+    "@ionic/angular": "^9.1.2",
     "@po-ui/ng-components": "^22.3.0",
     "@po-ui/ng-templates": "^22.3.0",
     "@po-ui/style": "^22.3.0",
+    "ionicons": "^8.1.1",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
@@ -28,6 +36,7 @@
     "@angular/build": "^22.3.2",
     "@angular/cli": "^22.3.2",
     "@angular/compiler-cli": "^22.3.0",
+    "@capacitor/cli": "^8.7.2",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2"
   }
