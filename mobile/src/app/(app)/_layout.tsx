@@ -2,6 +2,7 @@ import { Drawer, DrawerContentScrollView, DrawerItem } from 'expo-router/drawer'
 import { useRouter } from 'expo-router';
 import { Text } from 'react-native';
 import { useAuth } from '@/lib/auth';
+import { theme } from '@/constants/theme';
 
 function AppDrawerContent(props: any) {
   const router = useRouter();
@@ -10,8 +11,8 @@ function AppDrawerContent(props: any) {
   return (
     <DrawerContentScrollView {...props}>
       <DrawerItem label="Dashboard" onPress={() => router.push('/dashboard')} />
-      <Text style={{ marginHorizontal: 16, marginTop: 12, marginBottom: 4, color: '#64748b', fontWeight: '700' }}>
-        Financeiro
+      <Text style={{ marginHorizontal: 16, marginTop: 12, marginBottom: 4, color: theme.accent, fontWeight: '700', letterSpacing: 0.4 }}>
+        FINANCEIRO
       </Text>
       <DrawerItem label="Contas" onPress={() => router.push('/accounts')} />
       <DrawerItem label="Categorias" onPress={() => router.push('/categories')} />
@@ -33,7 +34,15 @@ export default function AppLayout() {
   return (
     <Drawer
       drawerContent={(props) => <AppDrawerContent {...props} />}
-      screenOptions={{ headerTintColor: '#0f766e' }}
+      screenOptions={{
+        headerTintColor: theme.brand,
+        headerStyle: { backgroundColor: theme.surface },
+        headerTitleStyle: { color: theme.brand, fontWeight: '700' },
+        drawerActiveTintColor: theme.brandDark,
+        drawerActiveBackgroundColor: '#f3f6fb',
+        drawerInactiveTintColor: theme.text,
+        sceneStyle: { backgroundColor: theme.background },
+      }}
     >
       <Drawer.Screen name="dashboard" options={{ title: 'Dashboard' }} />
       <Drawer.Screen name="accounts" options={{ title: 'Contas' }} />

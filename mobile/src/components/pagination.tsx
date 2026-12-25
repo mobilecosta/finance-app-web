@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { theme } from '@/constants/theme';
 
 type Props = {
   page: number;
@@ -47,7 +48,7 @@ function PagerButton({ label, disabled, onPress }: { label: string; disabled: bo
 
 const styles = StyleSheet.create({
   wrap: { gap: 8, marginTop: 12 },
-  caption: { color: '#475569', fontSize: 13 },
+  caption: { color: theme.muted, fontSize: 13 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
   pages: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   pageChip: {
@@ -56,14 +57,14 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: theme.border,
     alignItems: 'center',
   },
-  pageChipActive: { backgroundColor: '#0f766e', borderColor: '#0f766e' },
-  pageChipText: { color: '#0f172a' },
+  pageChipActive: { backgroundColor: theme.brand, borderColor: theme.brand },
+  pageChipText: { color: theme.text },
   pageChipTextActive: { color: '#fff' },
   button: {
-    backgroundColor: '#0f766e',
+    backgroundColor: theme.brand,
     borderRadius: 6,
     paddingHorizontal: 10,
     paddingVertical: 8,

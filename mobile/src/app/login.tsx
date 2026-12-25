@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useAuth } from '@/lib/auth';
+import { theme } from '@/constants/theme';
 
 export default function LoginScreen() {
   const { login } = useAuth();
@@ -24,7 +25,7 @@ export default function LoginScreen() {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Finance Pro</Text>
-      <Text style={styles.subtitle}>Entre para acompanhar o financeiro</Text>
+      <Text style={styles.subtitle}>Bem-vindo ao Finance Pro</Text>
       <TextInput
         value={email}
         onChangeText={setEmail}
@@ -49,18 +50,19 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', padding: 24, gap: 12, backgroundColor: '#f8fafc' },
-  title: { fontSize: 28, fontWeight: '700', color: '#0f172a' },
-  subtitle: { color: '#475569', marginBottom: 8 },
+  container: { flex: 1, justifyContent: 'center', padding: 24, gap: 12, backgroundColor: theme.background },
+  title: { fontSize: 28, fontWeight: '700', color: theme.text, textAlign: 'center' },
+  subtitle: { color: theme.brand, marginBottom: 8, textAlign: 'center' },
   input: {
-    backgroundColor: '#fff',
+    backgroundColor: theme.surface,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: theme.border,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
+    color: theme.text,
   },
-  error: { color: '#b91c1c' },
-  button: { backgroundColor: '#0f766e', borderRadius: 8, paddingVertical: 12, alignItems: 'center' },
+  error: { color: theme.negative },
+  button: { backgroundColor: theme.brand, borderRadius: 8, paddingVertical: 12, alignItems: 'center' },
   buttonText: { color: '#fff', fontWeight: '700' },
 });

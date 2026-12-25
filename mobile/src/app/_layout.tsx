@@ -2,6 +2,7 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { theme } from '@/constants/theme';
 
 function RootNavigator() {
   const { ready, token } = useAuth();
@@ -21,7 +22,7 @@ function RootNavigator() {
   if (!ready) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color="#0f766e" />
+        <ActivityIndicator color={theme.brand} />
       </View>
     );
   }
