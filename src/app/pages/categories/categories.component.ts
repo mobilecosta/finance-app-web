@@ -38,7 +38,7 @@ import { Category, FinanceApiService } from '../../core/finance-api.service';
         [p-sort]="true"
       >
         <ng-template p-table-column-template p-property="actions" let-category>
-          <div class="fp-actions-row">
+          <div class="fp-table-actions">
             <po-button p-label="Visualizar" p-kind="secondary" (p-click)="openView(category)"></po-button>
             <po-button p-label="Alterar" p-kind="secondary" (p-click)="openEdit(category)"></po-button>
             <po-button p-label="Excluir" p-kind="secondary" [p-danger]="true" (p-click)="confirmDelete(category)"></po-button>
@@ -160,7 +160,7 @@ export class CategoriesComponent implements OnInit {
         { value: 'inactive', color: 'color-07', label: 'Inativa' },
       ],
     },
-    { property: 'actions', label: 'Ações', type: 'columnTemplate', width: '320px' },
+    { property: 'actions', label: 'Ações', type: 'columnTemplate', width: '360px' },
   ];
 
   readonly saveAction: PoModalAction = { label: 'Salvar', action: () => this.save() };

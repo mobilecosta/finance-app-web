@@ -38,7 +38,7 @@ import { Account, FinanceApiService } from '../../core/finance-api.service';
         [p-sort]="true"
       >
         <ng-template p-table-column-template p-property="actions" let-account>
-          <div class="fp-actions-row">
+          <div class="fp-table-actions">
             <po-button p-label="Visualizar" p-kind="secondary" (p-click)="openView(account)"></po-button>
             <po-button p-label="Alterar" p-kind="secondary" (p-click)="openEdit(account)"></po-button>
             <po-button p-label="Excluir" p-kind="secondary" [p-danger]="true" (p-click)="confirmDelete(account)"></po-button>
@@ -170,7 +170,7 @@ export class AccountsComponent implements OnInit {
       ],
     },
     { property: 'createdAtFormatted', label: 'Criada em' },
-    { property: 'actions', label: 'Ações', type: 'columnTemplate', width: '320px' },
+    { property: 'actions', label: 'Ações', type: 'columnTemplate', width: '360px' },
   ];
 
   readonly saveAction: PoModalAction = { label: 'Salvar', action: () => this.save() };

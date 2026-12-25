@@ -102,7 +102,7 @@ import {
         [p-sort]="true"
       >
         <ng-template p-table-column-template p-property="actions" let-transaction>
-          <div class="fp-actions-row">
+          <div class="fp-table-actions">
             <po-button p-label="Visualizar" p-kind="secondary" (p-click)="openView(transaction)"></po-button>
             <po-button p-label="Alterar" p-kind="secondary" (p-click)="openEdit(transaction)"></po-button>
             <po-button p-label="Excluir" p-kind="secondary" [p-danger]="true" (p-click)="confirmDelete(transaction)"></po-button>
@@ -322,7 +322,7 @@ export class TransactionsComponent implements OnInit {
       ],
     },
     { property: 'amount', label: 'Valor', type: 'currency', format: 'BRL' },
-    { property: 'actions', label: 'Ações', type: 'columnTemplate', width: '320px' },
+    { property: 'actions', label: 'Ações', type: 'columnTemplate', width: '360px' },
   ];
 
   readonly saveAction: PoModalAction = {
