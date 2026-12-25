@@ -39,7 +39,7 @@ import { DemoEnvironmentResult, FinanceApiService } from '../../core/finance-api
           <p><strong>{{ data.message }}</strong></p>
           <p>Tenant: {{ data.tenantName }} ({{ data.tenantId }})</p>
           <p>Usuário para entrar: {{ data.login }}</p>
-          <p>Senha: demo</p>
+          <p>Senha: demo@2027</p>
           <p>Conta: {{ data.account }}</p>
           <p>Categorias: {{ data.categories.join(', ') }}</p>
           <p>Transações: {{ data.transactions }} em {{ data.months.length }} meses de 2026</p>
