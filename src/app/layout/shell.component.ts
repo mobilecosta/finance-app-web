@@ -179,6 +179,7 @@ export class ShellComponent {
         { label: 'Categorias', link: '/categories' },
         { label: 'Transações', link: '/transactions' },
         { label: 'Saldos financeiros', link: '/saldos-financeiros' },
+        { label: 'Extrato financeiro', link: '/extrato-financeiro' },
         { label: 'Migrações', link: '/migracoes/financeiro' },
         { label: 'Inicializar ambiente de testes', link: '/ambiente-de-testes' },
       ],

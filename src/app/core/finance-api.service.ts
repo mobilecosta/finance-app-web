@@ -22,6 +22,34 @@ export interface SaldoFinanceiro {
   saldo: number;
 }
 
+export interface ExtratoItem {
+  data: string;
+  descricao: string;
+  conta: string;
+  categoria: string;
+  tipo: string;
+  status: string;
+  entrada: string;
+  saida: string;
+  saldo: string;
+}
+
+export interface ExtratoFinanceiro {
+  reportName: string;
+  generator: string;
+  periodo: string;
+  tenant: string;
+  conta: string;
+  saldoAnterior: string;
+  totalEntradas: string;
+  totalSaidas: string;
+  saldoFinal: string;
+  quantidade: number;
+  items: ExtratoItem[];
+  fileName: string;
+  pdfBase64: string;
+}
+
 export interface DemoEnvironmentResult {
   message: string;
   tenantId: number;
@@ -259,6 +287,15 @@ export class FinanceApiService {
   initializeDemoEnvironment(): Promise<DemoEnvironmentResult> {
     return firstValueFrom(
       this.http.post<DemoEnvironmentResult>(`${this.baseUrl}/finance/demo-environment`, {})
+    );
+  }
+
+  generateExtrato(year: number, month?: number, accountId?: number): Promise<ExtratoFinanceiro> {
+    let params = new HttpParams().set('year', String(year));
+    if (month) params = params.set('month', String(month));
+    if (accountId) params = params.set('accountId', String(accountId));
+    return firstValueFrom(
+      this.http.get<ExtratoFinanceiro>(`${this.baseUrl}/finance/reports/extrato`, { params })
     );
   }
 
