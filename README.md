@@ -97,6 +97,15 @@ npm run mobile:deploy
 
 `mobile:deploy` exporta o app web e publica com `npx eas-cli deploy --prod`. É preciso estar autenticado no Expo (`npx eas-cli login`).
 
+O aplicativo Android nativo usa o pacote `br.com.conceitho.financepro`:
+
+```bash
+npm run mobile:build:android
+npm run mobile:submit:android
+```
+
+`mobile:build:android` gera o Android App Bundle. `mobile:submit:android` envia esse build para o teste interno do Google Play como rascunho, depois que a chave da conta de serviço estiver associada no Expo.
+
 ## Deploy na Vercel
 
 O arquivo `vercel.json` continua publicando a versão web Angular:

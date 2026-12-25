@@ -10,6 +10,8 @@
     "mobile:web": "npm --prefix mobile run web",
     "mobile:export": "npm --prefix mobile run export:web",
     "mobile:deploy": "npm --prefix mobile run deploy",
+    "mobile:build:android": "npm --prefix mobile run build:android",
+    "mobile:submit:android": "npm --prefix mobile run submit:android",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
   },
