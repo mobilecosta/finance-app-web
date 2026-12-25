@@ -12,7 +12,6 @@ import {
   PoPageAction,
   PoPageModule,
   PoSelectOption,
-  PoTableAction,
   PoTableColumn,
   PoTableModule,
 } from '@po-ui/ng-components';
@@ -35,10 +34,17 @@ import { Category, FinanceApiService } from '../../core/finance-api.service';
       <po-table
         [p-columns]="columns"
         [p-items]="items()"
-        [p-actions]="tableActions"
         [p-striped]="true"
         [p-sort]="true"
-      ></po-table>
+      >
+        <ng-template p-table-column-template p-property="actions" let-category>
+          <div class="fp-actions-row">
+            <po-button p-label="Visualizar" p-kind="secondary" (p-click)="openView(category)"></po-button>
+            <po-button p-label="Alterar" p-kind="secondary" (p-click)="openEdit(category)"></po-button>
+            <po-button p-label="Excluir" p-kind="secondary" [p-danger]="true" (p-click)="confirmDelete(category)"></po-button>
+          </div>
+        </ng-template>
+      </po-table>
 
       <div class="fp-mt-2 fp-flex-between">
         <span class="po-font-text-small">
@@ -79,8 +85,8 @@ import { Category, FinanceApiService } from '../../core/finance-api.service';
 
       <po-modal
         #categoryModal
-        [p-title]="editingId() ? 'Editar Categoria' : 'Nova Categoria'"
-        [p-primary-action]="saveAction"
+        [p-title]="viewing() ? 'Visualizar Categoria' : editingId() ? 'Alterar Categoria' : 'Incluir Categoria'"
+        [p-primary-action]="viewing() ? closeAction : saveAction"
         [p-secondary-action]="cancelAction"
       >
         <po-input
@@ -88,6 +94,7 @@ import { Category, FinanceApiService } from '../../core/finance-api.service';
           p-label="Nome"
           p-placeholder="Ex: Alimentação"
           [p-required]="true"
+          [p-disabled]="viewing()"
           [(ngModel)]="form.name"
         ></po-input>
 
@@ -95,6 +102,7 @@ import { Category, FinanceApiService } from '../../core/finance-api.service';
           name="type"
           p-label="Tipo"
           [p-options]="typeOptions"
+          [p-disabled]="viewing()"
           [ngModel]="form.type"
           (p-change)="form.type = $event"
         ></po-select>
@@ -103,6 +111,7 @@ import { Category, FinanceApiService } from '../../core/finance-api.service';
           name="color"
           p-label="Cor (hex)"
           p-placeholder="#3b82f6"
+          [p-disabled]="viewing()"
           [(ngModel)]="form.color"
         ></po-input>
       </po-modal>
@@ -118,6 +127,7 @@ export class CategoriesComponent implements OnInit {
 
   readonly loading = signal(true);
   readonly editingId = signal<number | null>(null);
+  readonly viewing = signal(false);
   readonly items = signal<any[]>([]);
   readonly page = signal(1);
   readonly hasNext = signal(false);
@@ -134,7 +144,7 @@ export class CategoriesComponent implements OnInit {
   ];
 
   readonly pageActions: PoPageAction[] = [
-    { label: 'Nova Categoria', icon: 'an an-plus', action: () => this.openCreate() },
+    { label: 'Incluir', icon: 'an an-plus', action: () => this.openCreate() },
   ];
 
   readonly columns: PoTableColumn[] = [
@@ -150,14 +160,11 @@ export class CategoriesComponent implements OnInit {
         { value: 'inactive', color: 'color-07', label: 'Inativa' },
       ],
     },
-  ];
-
-  readonly tableActions: PoTableAction[] = [
-    { label: 'Editar', icon: 'an an-pencil', action: (row: any) => this.openEdit(row._raw) },
-    { label: 'Excluir', icon: 'an an-trash', type: 'danger', action: (row: any) => this.confirmDelete(row._raw) },
+    { property: 'actions', label: 'Ações', type: 'columnTemplate', width: '320px' },
   ];
 
   readonly saveAction: PoModalAction = { label: 'Salvar', action: () => this.save() };
+  readonly closeAction: PoModalAction = { label: 'Fechar', action: () => this.categoryModal.close() };
   readonly cancelAction: PoModalAction = { label: 'Cancelar', action: () => this.categoryModal.close() };
 
   ngOnInit(): void {
@@ -203,6 +210,7 @@ export class CategoriesComponent implements OnInit {
           ...c,
           typeLabel: typeMap[c.type] || c.type,
           statusKey: c.isActive ? 'active' : 'inactive',
+          actions: c,
           _raw: c,
         }))
       );
@@ -214,18 +222,31 @@ export class CategoriesComponent implements OnInit {
   }
 
   openCreate(): void {
+    this.viewing.set(false);
     this.editingId.set(null);
     this.form = { name: '', type: 'expense', color: '#3b82f6', icon: 'tag.fill' };
     this.categoryModal.open();
   }
 
-  openEdit(cat: Category): void {
-    this.editingId.set(cat.id);
-    this.form = { name: cat.name, type: cat.type, color: cat.color, icon: cat.icon };
+  openView(cat: Category): void {
+    this.fillForm(cat);
+    this.viewing.set(true);
     this.categoryModal.open();
   }
 
+  openEdit(cat: Category): void {
+    this.fillForm(cat);
+    this.viewing.set(false);
+    this.categoryModal.open();
+  }
+
+  private fillForm(cat: Category): void {
+    this.editingId.set(cat.id);
+    this.form = { name: cat.name, type: cat.type, color: cat.color, icon: cat.icon };
+  }
+
   async save(): Promise<void> {
+    if (this.viewing()) return;
     if (!this.form.name.trim()) {
       this.notification.warning('Informe o nome da categoria.');
       return;

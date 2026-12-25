@@ -12,7 +12,6 @@ import {
   PoPageAction,
   PoPageModule,
   PoSelectOption,
-  PoTableAction,
   PoTableColumn,
   PoTableModule,
 } from '@po-ui/ng-components';
@@ -35,10 +34,17 @@ import { Account, FinanceApiService } from '../../core/finance-api.service';
       <po-table
         [p-columns]="columns"
         [p-items]="items()"
-        [p-actions]="tableActions"
         [p-striped]="true"
         [p-sort]="true"
-      ></po-table>
+      >
+        <ng-template p-table-column-template p-property="actions" let-account>
+          <div class="fp-actions-row">
+            <po-button p-label="Visualizar" p-kind="secondary" (p-click)="openView(account)"></po-button>
+            <po-button p-label="Alterar" p-kind="secondary" (p-click)="openEdit(account)"></po-button>
+            <po-button p-label="Excluir" p-kind="secondary" [p-danger]="true" (p-click)="confirmDelete(account)"></po-button>
+          </div>
+        </ng-template>
+      </po-table>
 
       <div class="fp-mt-2 fp-flex-between">
         <span class="po-font-text-small">
@@ -79,8 +85,8 @@ import { Account, FinanceApiService } from '../../core/finance-api.service';
 
       <po-modal
         #accountModal
-        [p-title]="editingId() ? 'Editar Conta' : 'Nova Conta'"
-        [p-primary-action]="saveAction"
+        [p-title]="viewing() ? 'Visualizar Conta' : editingId() ? 'Alterar Conta' : 'Incluir Conta'"
+        [p-primary-action]="viewing() ? closeAction : saveAction"
         [p-secondary-action]="cancelAction"
       >
         <po-input
@@ -88,6 +94,7 @@ import { Account, FinanceApiService } from '../../core/finance-api.service';
           p-label="Nome"
           p-placeholder="Ex: Conta Corrente"
           [p-required]="true"
+          [p-disabled]="viewing()"
           [(ngModel)]="form.name"
         ></po-input>
 
@@ -95,6 +102,7 @@ import { Account, FinanceApiService } from '../../core/finance-api.service';
           name="type"
           p-label="Tipo"
           [p-options]="typeOptions"
+          [p-disabled]="viewing()"
           [ngModel]="form.type"
           (p-change)="form.type = $event"
         ></po-select>
@@ -103,6 +111,7 @@ import { Account, FinanceApiService } from '../../core/finance-api.service';
           name="balance"
           p-label="Saldo Inicial"
           [p-required]="true"
+          [p-disabled]="viewing()"
           [(ngModel)]="form.balance"
         ></po-decimal>
 
@@ -110,6 +119,7 @@ import { Account, FinanceApiService } from '../../core/finance-api.service';
           name="color"
           p-label="Cor (hex)"
           p-placeholder="#3b82f6"
+          [p-disabled]="viewing()"
           [(ngModel)]="form.color"
         ></po-input>
       </po-modal>
@@ -125,6 +135,7 @@ export class AccountsComponent implements OnInit {
 
   readonly loading = signal(true);
   readonly editingId = signal<number | null>(null);
+  readonly viewing = signal(false);
   readonly items = signal<any[]>([]);
   readonly page = signal(1);
   readonly hasNext = signal(false);
@@ -142,7 +153,7 @@ export class AccountsComponent implements OnInit {
   ];
 
   readonly pageActions: PoPageAction[] = [
-    { label: 'Nova Conta', icon: 'an an-plus', action: () => this.openCreate() },
+    { label: 'Incluir', icon: 'an an-plus', action: () => this.openCreate() },
   ];
 
   readonly columns: PoTableColumn[] = [
@@ -159,14 +170,11 @@ export class AccountsComponent implements OnInit {
       ],
     },
     { property: 'createdAtFormatted', label: 'Criada em' },
-  ];
-
-  readonly tableActions: PoTableAction[] = [
-    { label: 'Editar', icon: 'an an-pencil', action: (row: any) => this.openEdit(row._raw) },
-    { label: 'Excluir', icon: 'an an-trash', type: 'danger', action: (row: any) => this.confirmDelete(row._raw) },
+    { property: 'actions', label: 'Ações', type: 'columnTemplate', width: '320px' },
   ];
 
   readonly saveAction: PoModalAction = { label: 'Salvar', action: () => this.save() };
+  readonly closeAction: PoModalAction = { label: 'Fechar', action: () => this.accountModal.close() };
   readonly cancelAction: PoModalAction = { label: 'Cancelar', action: () => this.accountModal.close() };
 
   ngOnInit(): void {
@@ -218,6 +226,7 @@ export class AccountsComponent implements OnInit {
           typeLabel: typeMap[a.type] || a.type,
           statusKey: a.isActive ? 'active' : 'inactive',
           createdAtFormatted: a.createdAt ? new Date(a.createdAt).toLocaleDateString('pt-BR') : '-',
+          actions: a,
           _raw: a,
         }))
       );
@@ -229,12 +238,25 @@ export class AccountsComponent implements OnInit {
   }
 
   openCreate(): void {
+    this.viewing.set(false);
     this.editingId.set(null);
     this.form = { name: '', type: 'checking', balance: 0, color: '#3b82f6', icon: 'wallet.pass' };
     this.accountModal.open();
   }
 
+  openView(account: Account): void {
+    this.fillForm(account);
+    this.viewing.set(true);
+    this.accountModal.open();
+  }
+
   openEdit(account: Account): void {
+    this.fillForm(account);
+    this.viewing.set(false);
+    this.accountModal.open();
+  }
+
+  private fillForm(account: Account): void {
     this.editingId.set(account.id);
     this.form = {
       name: account.name,
@@ -243,10 +265,10 @@ export class AccountsComponent implements OnInit {
       color: account.color,
       icon: account.icon,
     };
-    this.accountModal.open();
   }
 
   async save(): Promise<void> {
+    if (this.viewing()) return;
     if (!this.form.name.trim()) {
       this.notification.warning('Informe o nome da conta.');
       return;

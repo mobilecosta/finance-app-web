@@ -13,7 +13,6 @@ import {
   PoPageAction,
   PoPageModule,
   PoSelectOption,
-  PoTableAction,
   PoTableColumn,
   PoTableModule,
   PoWidgetModule,
@@ -105,10 +104,17 @@ import {
       <po-table
         [p-columns]="columns"
         [p-items]="tableItems()"
-        [p-actions]="tableActions"
         [p-striped]="true"
         [p-sort]="true"
-      ></po-table>
+      >
+        <ng-template p-table-column-template p-property="actions" let-transaction>
+          <div class="fp-actions-row">
+            <po-button p-label="Visualizar" p-kind="secondary" (p-click)="openView(transaction)"></po-button>
+            <po-button p-label="Alterar" p-kind="secondary" (p-click)="openEdit(transaction)"></po-button>
+            <po-button p-label="Excluir" p-kind="secondary" [p-danger]="true" (p-click)="confirmDelete(transaction)"></po-button>
+          </div>
+        </ng-template>
+      </po-table>
 
       <div class="fp-mt-2 fp-flex-between">
         <span class="po-font-text-small">
@@ -149,8 +155,8 @@ import {
 
       <po-modal
         #txModal
-        [p-title]="editingId() ? 'Editar Transação' : 'Nova Transação'"
-        [p-primary-action]="saveAction"
+        [p-title]="viewing() ? 'Visualizar Transação' : editingId() ? 'Alterar Transação' : 'Incluir Transação'"
+        [p-primary-action]="viewing() ? closeAction : saveAction"
         [p-secondary-action]="cancelAction"
       >
         <div class="po-row">
@@ -159,6 +165,7 @@ import {
               name="type"
               p-label="Tipo"
               [p-options]="typeOptions"
+              [p-disabled]="viewing()"
               [ngModel]="form.type"
               (p-change)="form.type = $event"
             ></po-select>
@@ -168,6 +175,7 @@ import {
               name="amount"
               p-label="Valor"
               [p-required]="true"
+              [p-disabled]="viewing()"
               [(ngModel)]="form.amount"
             ></po-decimal>
           </div>
@@ -177,6 +185,7 @@ import {
           name="description"
           p-label="Descrição"
           p-placeholder="Descrição da transação"
+          [p-disabled]="viewing()"
           [(ngModel)]="form.description"
         ></po-input>
 
@@ -186,6 +195,7 @@ import {
               name="date"
               p-label="Data"
               [p-required]="true"
+              [p-disabled]="viewing()"
               [(ngModel)]="form.date"
             ></po-datepicker>
           </div>
@@ -194,6 +204,7 @@ import {
               name="status"
               p-label="Status"
               [p-options]="statusOptions"
+              [p-disabled]="viewing()"
               [ngModel]="form.status"
               (p-change)="form.status = $event"
             ></po-select>
@@ -207,6 +218,7 @@ import {
               p-label="Categoria"
               [p-options]="categoryOptions()"
               [p-required]="true"
+              [p-disabled]="viewing()"
               [ngModel]="form.categoryId"
               (p-change)="form.categoryId = $event"
             ></po-select>
@@ -217,6 +229,7 @@ import {
               p-label="Conta"
               [p-options]="accountOptions()"
               [p-required]="true"
+              [p-disabled]="viewing()"
               [ngModel]="form.accountId"
               (p-change)="form.accountId = $event"
             ></po-select>
@@ -239,6 +252,7 @@ export class TransactionsComponent implements OnInit {
   readonly total = signal(0);
   readonly totalPages = signal(1);
   readonly editingId = signal<number | null>(null);
+  readonly viewing = signal(false);
   readonly tableItems = signal<any[]>([]);
   readonly saldo = signal<SaldoFinanceiro | null>(null);
   readonly categoryOptions = signal<PoSelectOption[]>([]);
@@ -292,7 +306,7 @@ export class TransactionsComponent implements OnInit {
   ];
 
   readonly pageActions: PoPageAction[] = [
-    { label: 'Nova Transação', icon: 'an an-plus', action: () => this.openCreate() },
+    { label: 'Incluir', icon: 'an an-plus', action: () => this.openCreate() },
     { label: 'Recompor saldos', icon: 'an an-arrows-clockwise', action: () => this.confirmRecompose() },
   ];
 
@@ -312,16 +326,17 @@ export class TransactionsComponent implements OnInit {
       ],
     },
     { property: 'amount', label: 'Valor', type: 'currency', format: 'BRL' },
-  ];
-
-  readonly tableActions: PoTableAction[] = [
-    { label: 'Editar', icon: 'an an-pencil', action: (row: any) => this.openEdit(row._raw) },
-    { label: 'Excluir', icon: 'an an-trash', type: 'danger', action: (row: any) => this.confirmDelete(row._raw) },
+    { property: 'actions', label: 'Ações', type: 'columnTemplate', width: '320px' },
   ];
 
   readonly saveAction: PoModalAction = {
     label: 'Salvar',
     action: () => this.save(),
+  };
+
+  readonly closeAction: PoModalAction = {
+    label: 'Fechar',
+    action: () => this.txModal.close(),
   };
 
   readonly cancelAction: PoModalAction = {
@@ -402,6 +417,7 @@ export class TransactionsComponent implements OnInit {
           typeLabel: tx.type === 'income' ? 'Receita' : 'Despesa',
           categoryName: this.categories.find((c) => c.id === tx.categoryId)?.name || '-',
           dateFormatted: tx.date ? new Date(tx.date).toLocaleDateString('pt-BR') : '-',
+          actions: tx,
           _raw: tx,
         }))
       );
@@ -437,6 +453,7 @@ export class TransactionsComponent implements OnInit {
   }
 
   openCreate(): void {
+    this.viewing.set(false);
     this.editingId.set(null);
     this.form = {
       type: 'expense',
@@ -450,7 +467,19 @@ export class TransactionsComponent implements OnInit {
     this.txModal.open();
   }
 
+  openView(tx: Transaction): void {
+    this.fillForm(tx);
+    this.viewing.set(true);
+    this.txModal.open();
+  }
+
   openEdit(tx: Transaction): void {
+    this.fillForm(tx);
+    this.viewing.set(false);
+    this.txModal.open();
+  }
+
+  private fillForm(tx: Transaction): void {
     this.editingId.set(tx.id);
     this.form = {
       type: tx.type,
@@ -461,10 +490,10 @@ export class TransactionsComponent implements OnInit {
       categoryId: String(tx.categoryId),
       accountId: String(tx.accountId),
     };
-    this.txModal.open();
   }
 
   async save(): Promise<void> {
+    if (this.viewing()) return;
     if (!this.form.amount || !this.form.categoryId || !this.form.accountId) {
       this.notification.warning('Preencha valor, categoria e conta.');
       return;
