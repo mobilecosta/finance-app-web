@@ -40,6 +40,9 @@
     "web": "expo start --web",
     "export:web": "expo export --platform web",
     "deploy": "npm run export:web && npx eas-cli deploy --prod",
+    "build:android": "npx eas-cli build --platform android --profile production",
+    "build:android:apk": "npx eas-cli build --platform android --profile preview",
+    "submit:android": "npx eas-cli submit --platform android --profile production --latest",
     "lint": "expo lint"
   },
   "private": true
