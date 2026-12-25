@@ -6,16 +6,21 @@ export function Screen({
   title,
   loading,
   error,
+  action,
   children,
 }: {
   title: string;
   loading?: boolean;
   error?: string | null;
+  action?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <Text style={styles.title}>{title}</Text>
+      <View style={styles.header}>
+        <Text style={styles.title}>{title}</Text>
+        {action}
+      </View>
       {loading ? <ActivityIndicator color={theme.brand} /> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {!loading ? children : null}
@@ -38,6 +43,7 @@ export function money(value: number) {
 
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 12, backgroundColor: theme.background, flexGrow: 1 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
   title: { fontSize: 24, fontWeight: '700', color: theme.text },
   error: { color: theme.negative },
   card: {

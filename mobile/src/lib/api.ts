@@ -17,12 +17,19 @@ export type Account = {
   name: string;
   type: string;
   balance: number;
+  color?: string;
+  icon?: string;
+  isActive?: boolean;
+  createdAt?: string;
 };
 
 export type Category = {
   id: number;
   name: string;
-  type: string;
+  type: 'income' | 'expense' | 'both' | string;
+  color?: string;
+  icon?: string;
+  isActive?: boolean;
 };
 
 export type Transaction = {
@@ -33,6 +40,9 @@ export type Transaction = {
   date: string;
   status: string;
   categoryId: number;
+  accountId: number;
+  category?: { id: number; name: string } | null;
+  account?: { id: number; name: string } | null;
 };
 
 export type SaldoFinanceiro = {
@@ -82,18 +92,62 @@ export function getDashboard(year: number, month: number) {
   return request<DashboardMetrics>(`/finance/dashboard/metrics?period=month&year=${year}&month=${month}`);
 }
 
-export function listAccounts(page: number) {
-  return request<Paginated<Account>>(`/finance/accounts?page=${page}&pageSize=20`);
+export function listAccounts(page: number, pageSize = 20) {
+  return request<Paginated<Account>>(`/finance/accounts?page=${page}&pageSize=${pageSize}`);
 }
 
-export function listCategories(page: number) {
-  return request<Paginated<Category>>(`/finance/categories?page=${page}&pageSize=20`);
+export function getAccount(id: number) {
+  return request<Account>(`/finance/accounts/${id}`);
+}
+
+export function createAccount(data: Partial<Account>) {
+  return request<Account>('/finance/accounts', { method: 'POST', body: JSON.stringify(data) });
+}
+
+export function updateAccount(id: number, data: Partial<Account>) {
+  return request<Account>(`/finance/accounts/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+}
+
+export function deleteAccount(id: number) {
+  return request<{ message: string }>(`/finance/accounts/${id}`, { method: 'DELETE' });
+}
+
+export function listCategories(page: number, pageSize = 20) {
+  return request<Paginated<Category>>(`/finance/categories?page=${page}&pageSize=${pageSize}`);
+}
+
+export function getCategory(id: number) {
+  return request<Category>(`/finance/categories/${id}`);
+}
+
+export function createCategory(data: Partial<Category>) {
+  return request<Category>('/finance/categories', { method: 'POST', body: JSON.stringify(data) });
+}
+
+export function updateCategory(id: number, data: Partial<Category>) {
+  return request<Category>(`/finance/categories/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+}
+
+export function deleteCategory(id: number) {
+  return request<{ message: string }>(`/finance/categories/${id}`, { method: 'DELETE' });
 }
 
 export function listTransactions(page: number, year: number, month: number) {
   return request<Paginated<Transaction>>(
     `/finance/transactions?page=${page}&pageSize=20&year=${year}&month=${month}`
   );
+}
+
+export function createTransaction(data: Partial<Transaction>) {
+  return request<Transaction>('/finance/transactions', { method: 'POST', body: JSON.stringify(data) });
+}
+
+export function updateTransaction(id: number, data: Partial<Transaction>) {
+  return request<Transaction>(`/finance/transactions/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+}
+
+export function deleteTransaction(id: number) {
+  return request<{ message: string }>(`/finance/transactions/${id}`, { method: 'DELETE' });
 }
 
 export function listSaldos(page: number) {
