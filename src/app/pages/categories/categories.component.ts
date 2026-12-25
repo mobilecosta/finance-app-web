@@ -133,7 +133,7 @@ export class CategoriesComponent implements OnInit {
   readonly hasNext = signal(false);
   readonly total = signal(0);
   readonly totalPages = signal(1);
-  private readonly pageSize = 20;
+  private readonly pageSize = 10;
 
   form = { name: '', type: 'expense' as 'income' | 'expense' | 'both', color: '#3b82f6', icon: 'tag.fill' };
 

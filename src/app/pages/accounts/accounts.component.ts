@@ -141,7 +141,7 @@ export class AccountsComponent implements OnInit {
   readonly hasNext = signal(false);
   readonly total = signal(0);
   readonly totalPages = signal(1);
-  private readonly pageSize = 20;
+  private readonly pageSize = 10;
 
   form = { name: '', type: 'checking', balance: 0, color: '#3b82f6', icon: 'wallet.pass' };
 

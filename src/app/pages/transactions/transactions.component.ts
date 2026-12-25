@@ -387,7 +387,7 @@ export class TransactionsComponent implements OnInit {
       const [txRes, catRes, accRes, saldoRes] = await Promise.all([
         this.api.listTransactions({
           page: this.page(),
-          pageSize: 20,
+          pageSize: 10,
           year,
           month,
         }),
