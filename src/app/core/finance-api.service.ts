@@ -22,6 +22,24 @@ export interface SaldoFinanceiro {
   saldo: number;
 }
 
+export interface DemoEnvironmentResult {
+  message: string;
+  tenantId: number;
+  tenantName: string;
+  login: string;
+  account: string;
+  categories: string[];
+  transactions: number;
+  months: number[];
+  created: {
+    tenant: boolean;
+    user: boolean;
+    account: boolean;
+    categories: number;
+    transactions: number;
+  };
+}
+
 export interface PaginationParams {
   page?: number;
   pageSize?: number;
@@ -235,6 +253,12 @@ export class FinanceApiService {
     const params = new HttpParams().set('year', String(year)).set('month', String(month));
     return firstValueFrom(
       this.http.get<SaldoFinanceiro>(`${this.baseUrl}/finance/saldos-financeiros`, { params })
+    );
+  }
+
+  initializeDemoEnvironment(): Promise<DemoEnvironmentResult> {
+    return firstValueFrom(
+      this.http.post<DemoEnvironmentResult>(`${this.baseUrl}/finance/demo-environment`, {})
     );
   }
 

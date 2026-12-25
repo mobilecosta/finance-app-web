@@ -10,6 +10,7 @@ import { TransactionsComponent } from './pages/transactions/transactions.compone
 import { AccountsComponent } from './pages/accounts/accounts.component';
 import { CategoriesComponent } from './pages/categories/categories.component';
 import { SaldosFinanceirosComponent } from './pages/saldos-financeiros/saldos-financeiros.component';
+import { DemoEnvironmentComponent } from './pages/demo-environment/demo-environment.component';
 import { EmpresasComponent } from './pages/empresas/empresas.component';
 import { ClientesComponent } from './pages/clientes/clientes.component';
 import { NfseComponent } from './pages/nfse/nfse.component';
@@ -34,6 +35,7 @@ export const routes: Routes = [
       { path: 'accounts', component: AccountsComponent },
       { path: 'categories', component: CategoriesComponent },
       { path: 'saldos-financeiros', component: SaldosFinanceirosComponent },
+      { path: 'ambiente-de-testes', component: DemoEnvironmentComponent },
       { path: 'empresas', component: EmpresasComponent },
       { path: 'clientes', component: ClientesComponent },
       { path: 'nfse', component: NfseComponent },

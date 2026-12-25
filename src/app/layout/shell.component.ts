@@ -180,6 +180,7 @@ export class ShellComponent {
         { label: 'Transações', link: '/transactions' },
         { label: 'Saldos financeiros', link: '/saldos-financeiros' },
         { label: 'Migrações', link: '/migracoes/financeiro' },
+        { label: 'Inicializar ambiente de testes', link: '/ambiente-de-testes' },
       ],
     },
     {
