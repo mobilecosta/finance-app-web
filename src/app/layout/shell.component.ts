@@ -61,25 +61,25 @@ import { AuthService } from '../core/auth.service';
           <ion-content>
             <ion-list>
               <ion-menu-toggle autoHide="false">
-                <ion-item button routerLink="/dashboard" routerLinkActive="selected" detail="false">
+                <ion-item button routerLink="/dashboard" routerLinkActive="selected" [routerLinkActiveOptions]="{ exact: true }" detail="false">
                   <ion-label>Dashboard</ion-label>
                 </ion-item>
               </ion-menu-toggle>
               <ion-list-header>Financeiro</ion-list-header>
               <ion-menu-toggle autoHide="false">
-                <ion-item button routerLink="/accounts" routerLinkActive="selected" detail="false">
+                <ion-item button routerLink="/accounts" routerLinkActive="selected" [routerLinkActiveOptions]="{ exact: true }" detail="false">
                   <ion-label>Contas</ion-label>
                 </ion-item>
-                <ion-item button routerLink="/categories" routerLinkActive="selected" detail="false">
+                <ion-item button routerLink="/categories" routerLinkActive="selected" [routerLinkActiveOptions]="{ exact: true }" detail="false">
                   <ion-label>Categorias</ion-label>
                 </ion-item>
-                <ion-item button routerLink="/transactions" routerLinkActive="selected" detail="false">
+                <ion-item button routerLink="/transactions" routerLinkActive="selected" [routerLinkActiveOptions]="{ exact: true }" detail="false">
                   <ion-label>Transações</ion-label>
                 </ion-item>
-                <ion-item button routerLink="/saldos-financeiros" routerLinkActive="selected" detail="false">
+                <ion-item button routerLink="/saldos-financeiros" routerLinkActive="selected" [routerLinkActiveOptions]="{ exact: true }" detail="false">
                   <ion-label>Saldos financeiros</ion-label>
                 </ion-item>
-                <ion-item button routerLink="/migracoes/financeiro" routerLinkActive="selected" detail="false">
+                <ion-item button routerLink="/migracoes/financeiro" routerLinkActive="selected" [routerLinkActiveOptions]="{ exact: true }" detail="false">
                   <ion-label>Migrações</ion-label>
                 </ion-item>
               </ion-menu-toggle>

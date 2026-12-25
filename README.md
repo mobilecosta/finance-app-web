@@ -95,7 +95,9 @@ npm run mobile:export
 npm run mobile:deploy
 ```
 
-`mobile:deploy` exporta o app web e publica com `npx eas-cli deploy --prod`. É preciso estar autenticado no Expo (`npx eas-cli login`).
+`mobile:deploy` exporta o app web e publica com `npx eas-cli deploy --prod`. É preciso estar autenticado no Expo (`npx eas-cli login`). A publicação web do aplicativo mobile permanece disponível junto com o build Android.
+
+URL publicada: [https://finance-pro.expo.app](https://finance-pro.expo.app)
 
 O aplicativo Android nativo usa o pacote `br.com.conceitho.financepro`:
 
