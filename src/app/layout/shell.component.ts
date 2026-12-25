@@ -1,4 +1,5 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { Router, RouterOutlet } from '@angular/router';
 import {
   PoMenuItem,
@@ -114,7 +115,7 @@ import { AuthService } from '../core/auth.service';
       ></po-toolbar>
 
       <po-menu
-        [p-menus]="menus"
+        [p-menus]="menus()"
         [p-filter]="true"
       ></po-menu>
 
@@ -123,10 +124,33 @@ import { AuthService } from '../core/auth.service';
     }
   `,
 })
-export class ShellComponent {
+export class ShellComponent implements OnInit {
   readonly ionicApp = environment.ionicApp;
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly http = inject(HttpClient);
+
+  readonly dynamicMenus = signal<PoMenuItem[]>([]);
+
+  ngOnInit(): void {
+    this.http.get<{ codsis: number; items: any[] }>(`${environment.apiUrl.replace(/\/+$/, '')}/menus/22`).subscribe({
+      next: (res) => {
+        const items: PoMenuItem[] = (res?.items || []).map((it: any) => ({
+          label: it.descricao || it.codigo || 'Item',
+          shortLabel: it.descricao || it.codigo || 'Item',
+        }));
+        this.dynamicMenus.set([
+          {
+            label: 'Menus do Sistema (22)',
+            icon: 'an an-list',
+            shortLabel: 'Menus 22',
+            subItems: items,
+          },
+        ]);
+      },
+      error: (err) => console.error('Erro ao carregar menus do sistema:', err),
+    });
+  }
 
   readonly profile = computed<PoToolbarProfile>(() => {
     const user = this.auth.user();
@@ -159,7 +183,7 @@ export class ShellComponent {
     await this.router.navigate(['/login']);
   }
 
-  readonly menus: PoMenuItem[] = [
+  readonly baseMenus: PoMenuItem[] = [
     { label: 'Dashboard', link: '/dashboard', icon: 'an an-chart-bar', shortLabel: 'Dashboard' },
     {
       label: 'Cadastros',
@@ -203,4 +227,12 @@ export class ShellComponent {
       ],
     },
   ];
+
+  readonly menus = computed<PoMenuItem[]>(() => {
+    const result = [...this.baseMenus];
+    const idx = result.findIndex((m) => m.label === 'Faturamento');
+    const insertAt = idx >= 0 ? idx + 1 : result.length;
+    result.splice(insertAt, 0, ...this.dynamicMenus());
+    return result;
+  });
 }

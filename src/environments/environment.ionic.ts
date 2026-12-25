@@ -1,4 +1,4 @@
 export const environment = {
-  apiUrl: 'https://finance-backend-mobile.vercel.app/api',
+  apiUrl: 'http://localhost:3000/api',
   ionicApp: true,
 };
