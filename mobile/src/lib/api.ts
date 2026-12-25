@@ -91,8 +91,10 @@ export function signIn(email: string, password: string) {
   );
 }
 
-export function getDashboard(year: number, month: number) {
-  return request<DashboardMetrics>(`/finance/dashboard/metrics?period=month&year=${year}&month=${month}`);
+export function getDashboard(period: 'month' | 'quarter' | 'year', year: number, month: number) {
+  return request<DashboardMetrics>(
+    `/finance/dashboard/metrics?period=${period}&year=${year}&month=${month}`
+  );
 }
 
 export function listAccounts(page: number, pageSize = 9) {
