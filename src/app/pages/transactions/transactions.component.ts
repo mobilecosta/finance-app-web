@@ -3,6 +3,7 @@ import { CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
   PoButtonModule,
+  PoComboOption,
   PoDialogService,
   PoFieldModule,
   PoLoadingModule,
@@ -49,8 +50,8 @@ import {
         <po-loading-overlay p-text="Carregando transações..."></po-loading-overlay>
       }
 
-      <div class="po-row fp-mb-2" style="align-items:flex-end;">
-        <div class="po-md-2 po-sm-6">
+      <div class="fp-transaction-bar fp-mb-2">
+        <div class="fp-transaction-filter">
           <po-select
             name="selectedYear"
             p-label="Ano"
@@ -59,7 +60,7 @@ import {
             (p-change)="onYearChange($event)"
           ></po-select>
         </div>
-        <div class="po-md-3 po-sm-6">
+        <div class="fp-transaction-filter fp-transaction-month">
           <po-select
             name="selectedMonth"
             p-label="Mês"
@@ -68,32 +69,25 @@ import {
             (p-change)="onMonthChange($event)"
           ></po-select>
         </div>
+        @if (saldo(); as s) {
+          <div class="fp-transaction-metric">
+            <span>Saldo anterior</span>
+            <strong>{{ s.saldoAnterior | currency:'BRL':'symbol':'1.2-2' }}</strong>
+          </div>
+          <div class="fp-transaction-metric">
+            <span>Entradas</span>
+            <strong class="fp-text-positive">{{ s.totalEntradas | currency:'BRL':'symbol':'1.2-2' }}</strong>
+          </div>
+          <div class="fp-transaction-metric">
+            <span>Saídas</span>
+            <strong class="fp-text-negative">{{ s.totalSaidas | currency:'BRL':'symbol':'1.2-2' }}</strong>
+          </div>
+          <div class="fp-transaction-metric">
+            <span>Saldo</span>
+            <strong>{{ s.saldo | currency:'BRL':'symbol':'1.2-2' }}</strong>
+          </div>
+        }
       </div>
-
-      @if (saldo(); as s) {
-        <div class="po-row fp-mb-2">
-          <div class="po-md-3 po-sm-6">
-            <po-widget p-title="Saldo anterior">
-              <div class="fp-kpi-value">{{ s.saldoAnterior | currency:'BRL':'symbol':'1.2-2' }}</div>
-            </po-widget>
-          </div>
-          <div class="po-md-3 po-sm-6">
-            <po-widget p-title="Entradas">
-              <div class="fp-kpi-value fp-text-positive">{{ s.totalEntradas | currency:'BRL':'symbol':'1.2-2' }}</div>
-            </po-widget>
-          </div>
-          <div class="po-md-3 po-sm-6">
-            <po-widget p-title="Saídas">
-              <div class="fp-kpi-value fp-text-negative">{{ s.totalSaidas | currency:'BRL':'symbol':'1.2-2' }}</div>
-            </po-widget>
-          </div>
-          <div class="po-md-3 po-sm-6">
-            <po-widget p-title="Saldo">
-              <div class="fp-kpi-value">{{ s.saldo | currency:'BRL':'symbol':'1.2-2' }}</div>
-            </po-widget>
-          </div>
-        </div>
-      }
 
       @if (!loading() && tableItems().length === 0) {
         <div class="fp-mb-2" style="padding:1rem;border-radius:4px;background:#f8fafc;color:#334155;border:1px solid #e2e8f0;">
@@ -213,26 +207,28 @@ import {
 
         <div class="po-row">
           <div class="po-md-6">
-            <po-select
+            <po-combo
               name="categoryId"
               p-label="Categoria"
+              p-placeholder="Selecione a categoria"
               [p-options]="categoryOptions()"
               [p-required]="true"
               [p-disabled]="viewing()"
               [ngModel]="form.categoryId"
               (p-change)="form.categoryId = $event"
-            ></po-select>
+            ></po-combo>
           </div>
           <div class="po-md-6">
-            <po-select
+            <po-combo
               name="accountId"
               p-label="Conta"
+              p-placeholder="Selecione a conta"
               [p-options]="accountOptions()"
               [p-required]="true"
               [p-disabled]="viewing()"
               [ngModel]="form.accountId"
               (p-change)="form.accountId = $event"
-            ></po-select>
+            ></po-combo>
           </div>
         </div>
       </po-modal>
@@ -255,8 +251,8 @@ export class TransactionsComponent implements OnInit {
   readonly viewing = signal(false);
   readonly tableItems = signal<any[]>([]);
   readonly saldo = signal<SaldoFinanceiro | null>(null);
-  readonly categoryOptions = signal<PoSelectOption[]>([]);
-  readonly accountOptions = signal<PoSelectOption[]>([]);
+  readonly categoryOptions = signal<PoComboOption[]>([]);
+  readonly accountOptions = signal<PoComboOption[]>([]);
 
   private categories: Category[] = [];
   private accounts: Account[] = [];
@@ -387,7 +383,7 @@ export class TransactionsComponent implements OnInit {
       const [txRes, catRes, accRes, saldoRes] = await Promise.all([
         this.api.listTransactions({
           page: this.page(),
-          pageSize: 10,
+          pageSize: 9,
           year,
           month,
         }),
