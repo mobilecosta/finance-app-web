@@ -13,7 +13,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     ...(environment.ionicApp
-      ? [provideIonicAngular(), { provide: RouteReuseStrategy, useClass: IonicRouteStrategy }]
+      ? [provideIonicAngular({ mode: 'md' }), { provide: RouteReuseStrategy, useClass: IonicRouteStrategy }]
       : []),
     provideRouter(routes),
     provideHttpClient(withInterceptors([authInterceptor])),

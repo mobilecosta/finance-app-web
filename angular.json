@@ -102,7 +102,8 @@
                 "node_modules/@ionic/angular/css/text-transformation.css",
                 "node_modules/@ionic/angular/css/flex-utils.css",
                 "node_modules/@po-ui/style/css/po-theme-default.min.css",
-                "src/styles.css"
+                "src/styles.css",
+                "src/styles.ionic.css"
               ]
             }
           },
