@@ -141,9 +141,9 @@ export class ShellComponent implements OnInit {
         }));
         this.dynamicMenus.set([
           {
-            label: 'Menus do Sistema (22)',
+            label: 'Controle de Caixa',
             icon: 'an an-list',
-            shortLabel: 'Menus 22',
+            shortLabel: 'Controle de Caixa',
             subItems: items,
           },
         ]);
