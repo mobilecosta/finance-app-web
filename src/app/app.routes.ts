@@ -19,6 +19,7 @@ import { MigracoesComponent } from './pages/migracoes/migracoes.component';
 import { TestesComponent } from './pages/testes/testes.component';
 import { SettingsComponent } from './pages/settings/settings.component';
 import { AcbrSettingsComponent } from './pages/settings/acbr-settings.component';
+import { MenusComponent } from './pages/menus/menus.component';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent, canActivate: [guestGuard] },
@@ -46,6 +47,7 @@ export const routes: Routes = [
       { path: 'testes', component: TestesComponent },
       { path: 'settings', component: SettingsComponent },
       { path: 'settings/acbr', component: AcbrSettingsComponent },
+      { path: 'menus', component: MenusComponent },
     ],
   },
   { path: '**', redirectTo: 'dashboard' },
